@@ -1,4 +1,7 @@
-import ColorHash from 'color-hash'
+import ColorHashImport from 'color-hash'
+
+const ColorHash =
+  (ColorHashImport as unknown as { default?: typeof ColorHashImport }).default || ColorHashImport
 
 const colorHash = new ColorHash({
   lightness: 0.5,
