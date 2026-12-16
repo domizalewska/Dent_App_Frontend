@@ -3,6 +3,7 @@ export const PatientsEndpoints = {
   LIST_SELECT: '/patient/selectlist',
   EXPORT: '/patient/export',
   DETAILS: (uuid: string) => `/patient/${uuid}`,
+  HISTORY: (uuid: string) => `/patient/${uuid}/history`,
   VISITS: (uuid: string) => `/patient/${uuid}/visits`,
   FILE_UPLOADS: (uuid: string) => `/patient/${uuid}/file`,
   FILE_DOWNLOAD: (uuid: string, fileUuid: string) => `/patient/${uuid}/file-download/${fileUuid}`,

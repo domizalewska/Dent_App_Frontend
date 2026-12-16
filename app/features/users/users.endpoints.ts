@@ -5,6 +5,7 @@ export const UsersEndpoints = {
   USER_EDIT_PASSWORD: '/user/edit-password',
   EXPORT: '/user/export',
   DETAILS: (uuid: string) => `/user/${uuid}`,
+  HISTORY: (uuid: string) => `/user/${uuid}/history`,
   AVATAR: (uuid: string) => `/user/${uuid}/avatar`,
   BACKGROUND: (uuid: string) => `/user/${uuid}/background`,
   FILE_UPLOAD: (uuid: string) => `/user/${uuid}/file`,

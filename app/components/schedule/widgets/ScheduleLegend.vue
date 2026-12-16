@@ -7,6 +7,7 @@ const entries = [
   { type: CalendarType.WORK, label: 'Praca' },
   { type: CalendarType.VACATION, label: 'Urlop' },
   { type: CalendarType.SICK_LEAVE, label: 'L4' },
+  { type: CalendarType.ABSENCE, label: 'Nieobecność' },
   { type: CalendarType.EXAMINATION, label: 'Badanie' },
   { type: CalendarType.OTHER, label: 'Inne' },
 ]

@@ -9,7 +9,7 @@ import { Calendar } from 'lucide-vue-next'
         <Calendar class="size-4 text-muted-foreground" aria-hidden="true" />
         <div>
           <CardTitle class="text-sm font-medium">Kalendarz</CardTitle>
-          <CardDescription class="text-xs"> Sprawdź dostępność pracownika </CardDescription>
+          <CardDescription class="text-xs"> Twoje wpisy z grafiku pracy </CardDescription>
         </div>
       </div>
     </CardHeader>

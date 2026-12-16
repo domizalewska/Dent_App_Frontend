@@ -11,18 +11,30 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import {
+  Boxes,
   Briefcase,
+  Building,
+  Building2,
   CalendarCheck,
   CalendarClock,
   CalendarDays,
+  CalendarRange,
   ChartColumnBig,
+  ChartPie,
   ClipboardList,
+  KeyRound,
+  LockKeyhole,
   LayoutDashboard,
   Megaphone,
+  Pill,
+  DoorOpen,
+  ScrollText,
   Settings2,
+  ShieldCheck,
   Stethoscope,
   UserRoundSearch,
   Users,
+  UsersRound,
 } from 'lucide-vue-next'
 import NavMain from './NavMain.vue'
 
@@ -53,19 +65,34 @@ const data = {
       icon: UserRoundSearch,
     },
     {
-      title: 'Grafik pracowników',
+      title: 'Mój grafik',
       url: '/schedule',
       icon: CalendarCheck,
     },
-    // {
-    //   title: 'Grafik wizyt',
-    //   url: '/schedule-room',
-    //   icon: CalendarDays,
-    // },
+    {
+      title: 'Grafik pracowników',
+      url: '/employee-schedule',
+      icon: CalendarRange,
+    },
+    {
+      title: 'Grafik wizyt',
+      url: '/schedule-room',
+      icon: CalendarDays,
+    },
     {
       title: 'Grafik lekarzy',
       url: '/schedule-doctors',
       icon: CalendarClock,
+    },
+    {
+      title: 'Gabinety',
+      url: '/rooms',
+      icon: DoorOpen,
+    },
+    {
+      title: 'Recepty',
+      url: '/prescriptions',
+      icon: ScrollText,
     },
     {
       title: 'Stanowiska',
@@ -73,14 +100,59 @@ const data = {
       icon: Briefcase,
     },
     {
-      title: 'Statystyki',
+      title: 'Statystyki pracowników',
       url: '/statistics',
       icon: ChartColumnBig,
+    },
+    {
+      title: 'Statystyki GUS',
+      url: '/statistics/gus',
+      icon: ChartPie,
     },
     {
       title: 'Usługi',
       url: '/treatments',
       icon: ClipboardList,
+    },
+    {
+      title: 'Materiały',
+      url: '/materials',
+      icon: Boxes,
+    },
+    {
+      title: 'Leki',
+      url: '/medicines',
+      icon: Pill,
+    },
+    {
+      title: 'Działy',
+      url: '/departments',
+      icon: Building,
+    },
+    {
+      title: 'Role',
+      url: '/roles',
+      icon: ShieldCheck,
+    },
+    {
+      title: 'Grupy uprawnień',
+      url: '/permission-groups',
+      icon: KeyRound,
+    },
+    {
+      title: 'Uprawnienia',
+      url: '/permissions',
+      icon: LockKeyhole,
+    },
+    {
+      title: 'Grupy użytkowników',
+      url: '/user-groups',
+      icon: UsersRound,
+    },
+    {
+      title: 'Firmy',
+      url: '/companies',
+      icon: Building2,
     },
   ],
 }

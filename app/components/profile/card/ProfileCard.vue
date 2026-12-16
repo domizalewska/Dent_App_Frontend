@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { genderLabel } from '~/utils/gender'
 import { UserRound } from 'lucide-vue-next'
 import type { User } from '~/types'
 
@@ -37,7 +38,7 @@ defineProps<Props>()
             <div class="flex items-center justify-between gap-4">
               <div class="text-muted-foreground">Płeć</div>
               <div class="font-medium">
-                <span class="text-xs font-normal text-muted-foreground">(z PESEL)</span>
+                {{ genderLabel(user.gender) }}
               </div>
             </div>
           </div>

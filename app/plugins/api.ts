@@ -2,25 +2,22 @@ import { toast } from 'vue-sonner'
 
 export default defineNuxtPlugin((nuxtApp) => {
   const apiUrl = useRuntimeConfig().public.apiBase
-  const { logoutUser } = useAuth()
+  const { logoutUser, token } = useAuth()
   const api = $fetch.create({
     baseURL: apiUrl,
     headers: {
       Accept: 'application/json',
     },
     onRequest({ options }) {
-      if (import.meta.client) {
-        const token = localStorage.getItem('token')
-        if (token) {
-          options.headers = new Headers(options.headers as HeadersInit)
-          options.headers.set('Authorization', `Bearer ${token}`)
-        }
+      if (token.value) {
+        options.headers = new Headers(options.headers as HeadersInit)
+        options.headers.set('Authorization', `Bearer ${token.value}`)
       }
     },
     async onResponseError({ response }) {
       if (response.status === 401) {
-        logoutUser()
-        await nuxtApp.runWithContext(() => navigateTo('/login'))
+        await nuxtApp.runWithContext(() => logoutUser())
+        return
       }
 
       if (response.status === 403) {

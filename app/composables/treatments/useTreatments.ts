@@ -1,7 +1,7 @@
 import { toast } from 'vue-sonner'
 import { refreshNuxtData } from 'nuxt/app'
 import { TreatmentsEndpoints, treatmentsKey } from '~/features/treatments'
-import type { TreatmentType, TreatmentPayload } from '~/types/treatments/treatments.type'
+import type { TreatmentPayload } from '~/types/treatments/treatments.type'
 import { toastSuccessStyle, toastErrorStyle } from '~/utils/toast'
 
 export const useTreatments = () => {
@@ -21,7 +21,7 @@ export const useTreatments = () => {
     )
   }
 
-  async function editRecord(uuid: string, payload: Partial<TreatmentType>) {
+  async function editRecord(uuid: string, payload: Partial<TreatmentPayload>) {
     return toast.promise(
       api(TreatmentsEndpoints.DETAILS(uuid), {
         method: 'PUT',

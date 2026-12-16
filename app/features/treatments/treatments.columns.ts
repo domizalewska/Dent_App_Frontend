@@ -50,6 +50,16 @@ export const getTreatmentsColumns = (
     enableSorting: true,
   },
   {
+    accessorKey: 'materials',
+    header: () => h('div', { class: 'flex item-center text-center text-foreground' }, 'Materiały'),
+    cell: ({ row }) =>
+      h(
+        'div',
+        { class: 'text-left font-normal text-muted-foreground max-w-[260px] truncate' },
+        (row.original.materials ?? []).map((m) => m.name).join(', ') || '—',
+      ),
+  },
+  {
     accessorKey: 'created_at',
     header: () =>
       h('div', { class: 'flex item-center text-center text-foreground' }, 'Data dodania'),

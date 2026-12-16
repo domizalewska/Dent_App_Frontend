@@ -16,8 +16,10 @@ export function useMessageGroups() {
   async function fetchGroups() {
     try {
       isLoadingGroups.value = true
-      const response = await api<{ data: MessageGroupType[] }>(MessageGroupsEndpoints.BASE)
-      groups.value = response.data
+      const response = await api<MessageGroupType[] | { data: MessageGroupType[] }>(
+        MessageGroupsEndpoints.BASE,
+      )
+      groups.value = Array.isArray(response) ? response : response.data
     } catch {
       toast.error('Błąd pobierania grup', { style: toastErrorStyle })
     } finally {
@@ -32,7 +34,7 @@ export function useMessageGroups() {
       const response = await api<{ data: MessageType[] }>(
         MessageGroupsEndpoints.MESSAGES(selectedGroup.value.uuid),
       )
-      messages.value = response.data
+      messages.value = [...response.data].reverse()
     } catch {
       toast.error('Błąd pobierania wiadomości', { style: toastErrorStyle })
     } finally {
@@ -47,15 +49,22 @@ export function useMessageGroups() {
         method: 'POST',
         body: { message, message_group_uuid: selectedGroup.value.uuid },
       })
-      await fetchMessages()
+      await Promise.all([fetchMessages(), fetchGroups()])
     } catch {
       toast.error('Błąd wysyłania wiadomości', { style: toastErrorStyle })
     }
   }
 
+  async function markGroupAsRead(group: MessageGroupType) {
+    if (!group.unread_count) return
+    await api(MessageGroupsEndpoints.READ(group.uuid), { method: 'POST' }).catch(() => null)
+    groups.value = groups.value.map((g) => (g.uuid === group.uuid ? { ...g, unread_count: 0 } : g))
+  }
+
   async function selectGroup(group: MessageGroupType) {
     selectedGroup.value = group
     await fetchMessages()
+    await markGroupAsRead(group)
   }
 
   async function createGroup(name: string, userUuids: string[]) {

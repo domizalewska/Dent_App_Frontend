@@ -28,7 +28,20 @@ const formSchema = toTypedSchema(
     phone_number: z.string().optional(),
     private_phone_number: z.string().optional(),
     job_position_uuid: z.string().optional(),
-    pwz_number: z.string().optional(),
+    pwz_number: z
+      .string()
+      .regex(/^\d{7}[A-Z]?$/, 'Numer PWZ to 7 cyfr (opcjonalnie z literą na końcu)')
+      .or(z.literal(''))
+      .optional(),
+    street: z.string().optional(),
+    house_number: z.string().optional(),
+    apartment_number: z.string().optional(),
+    postal_code: z
+      .string()
+      .regex(/^\d{2}-\d{3}$/, 'Kod pocztowy w formacie 00-000')
+      .or(z.literal(''))
+      .optional(),
+    city: z.string().optional(),
     is_active: z.boolean(),
   }),
 )
@@ -41,13 +54,18 @@ const initialFormValues = {
   private_email: props.initialValues?.private_email ?? '',
   phone_number: props.initialValues?.phone_number ?? '',
   private_phone_number: props.initialValues?.private_phone_number ?? '',
-  job_position_uuid: props.initialValues?.job_position?.uuid ?? '',
+  job_position_uuid: props.initialValues?.job_positions?.[0]?.uuid ?? '',
   pwz_number: props.initialValues?.pwz_number ?? '',
+  street: props.initialValues?.street ?? '',
+  house_number: props.initialValues?.house_number ?? '',
+  apartment_number: props.initialValues?.apartment_number ?? '',
+  postal_code: props.initialValues?.postal_code ?? '',
+  city: props.initialValues?.city ?? '',
   is_active: props.initialValues?.is_active ?? true,
 }
 
-function onSubmit(values: UserPayload) {
-  emit('submit', values)
+function onSubmit(values: Record<string, unknown>) {
+  emit('submit', values as UserPayload)
 }
 </script>
 
@@ -103,6 +121,17 @@ function onSubmit(values: UserPayload) {
         :option-label="(e: JobPosition) => e.name"
       />
       <BaseInputForm name="pwz_number" label="Numer PWZ" placeholder="Wpisz numer PWZ" />
+    </div>
+
+    <div class="mt-4 grid grid-cols-[2fr_1fr_1fr] gap-4">
+      <BaseInputForm name="street" label="Ulica" placeholder="Wpisz ulicę" />
+      <BaseInputForm name="house_number" label="Nr domu" placeholder="Nr" />
+      <BaseInputForm name="apartment_number" label="Nr lokalu" placeholder="Nr" />
+    </div>
+
+    <div class="mt-4 grid grid-cols-[1fr_2fr] gap-4">
+      <BaseInputForm name="postal_code" label="Kod pocztowy" placeholder="00-000" />
+      <BaseInputForm name="city" label="Miasto" placeholder="Wpisz miasto" />
     </div>
 
     <div class="mt-4">

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ArrowRightIcon, ClockIcon } from 'lucide-vue-next'
 import type { AppointmentType } from '~/types'
+import { personName, toTimeOnly } from '~/utils/calendarEntry'
 
 defineProps<{
   appointments: AppointmentType[]
@@ -16,7 +17,7 @@ defineProps<{
         <h3 class="text-lg font-semibold text-foreground">Grafik na dziś</h3>
       </div>
       <NuxtLink
-        to="/schedule"
+        to="/schedule-room"
         class="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
       >
         Pełny grafik
@@ -35,9 +36,25 @@ defineProps<{
       Brak wizyt zaplanowanych na dziś.
     </div>
 
-    <div v-else class="px-6 py-4 space-y-2">
-      <div v-for="appt in appointments" :key="appt.uuid" class="text-sm text-muted-foreground">
-        {{ appt.uuid }}
+    <div v-else class="divide-y divide-border">
+      <div
+        v-for="appt in appointments"
+        :key="appt.uuid"
+        class="flex items-center gap-4 px-6 py-3 text-sm"
+        :class="{ 'opacity-50 line-through': appt.no_show }"
+      >
+        <span class="w-24 shrink-0 font-medium tabular-nums">
+          {{ toTimeOnly(appt.start_time) }}–{{ toTimeOnly(appt.end_time) }}
+        </span>
+        <span class="flex-1 truncate text-foreground">
+          {{ personName(appt.patients?.[0]) || appt.name || 'Wizyta' }}
+        </span>
+        <span class="w-40 truncate text-muted-foreground">
+          {{ personName(appt.users?.[0]) }}
+        </span>
+        <span class="w-28 truncate text-right text-muted-foreground">
+          {{ appt.room?.name ?? '' }}
+        </span>
       </div>
     </div>
   </div>

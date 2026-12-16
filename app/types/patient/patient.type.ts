@@ -6,7 +6,7 @@ export type Patient = {
   last_name: string
   email?: string
   phone_number?: string
-  gender?: string
+  gender?: 'MALE' | 'FEMALE' | null
   pesel?: string
   street: string
   house_number: string

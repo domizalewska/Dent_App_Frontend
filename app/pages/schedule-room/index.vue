@@ -5,9 +5,16 @@ import { useHeader } from '~/composables/useHeader'
 import { useAPI } from '~/composables/useAPI'
 import { formatDateToString } from '~/utils/formatDate'
 import type { AppointmentType, RoomType } from '~/types'
+import type { PaginatedResult } from '~/types/api/pagination.types'
 import { RoomsEndpoints, roomsKey } from '~/features/rooms'
+import {
+  APPOINTMENT_FILTER_PREFIX,
+  AppointmentsEndpoints,
+  appointmentsByRoomKey,
+} from '~/features/appointments'
+import { dateRangeQuery } from '~/utils/calendarEntry'
+import { format } from 'date-fns'
 import RoomPlanCalendar from '~/components/schedule-room/calendar/RoomPlanCalendar.vue'
-import { mockRooms, mockScheduleAppointments } from '~/mock/schedule-room/mockScheduleRoom'
 import AppointmentDialog from '~/components/schedule-room/dialog/AppointmentDialog.vue'
 
 definePageMeta({
@@ -39,16 +46,23 @@ function goToday() {
   currentDate.value = new Date()
 }
 
-const dateParam = computed(() => currentDate.value.toISOString().slice(0, 10))
+const dateParam = computed(() => format(currentDate.value, 'yyyy-MM-dd'))
 
-const { data: rooms } = useAPI<RoomType[]>(RoomsEndpoints.BASE, {
+const { data: roomsData } = useAPI<RoomType[]>(RoomsEndpoints.LIST_SELECT, {
   key: roomsKey,
-  default: () => mockRooms,
 })
-const { data: appointments, pending } = useAPI<AppointmentType[]>('/appointment', {
-  query: computed(() => ({ date: dateParam.value })),
-  default: () => mockScheduleAppointments,
-})
+const rooms = computed(() => roomsData.value ?? [])
+
+const { data: appointmentsData, pending } = useAPI<PaginatedResult<AppointmentType>>(
+  AppointmentsEndpoints.BASE,
+  {
+    key: appointmentsByRoomKey,
+    query: computed(() =>
+      dateRangeQuery(APPOINTMENT_FILTER_PREFIX, dateParam.value, dateParam.value),
+    ),
+  },
+)
+const appointments = computed(() => appointmentsData.value?.data ?? [])
 
 const { open, close, activeComponent, activeProps } = useDialog()
 
@@ -57,7 +71,7 @@ function openAddDialog() {
 }
 
 function openEditDialog(uuid: string) {
-  const appointment = displayAppointments.value.find((a) => a.uuid === uuid)
+  const appointment = appointments.value.find((a) => a.uuid === uuid)
   if (appointment) open(AppointmentDialog, { appointment })
 }
 </script>
@@ -81,7 +95,6 @@ function openEditDialog(uuid: string) {
             <Icon icon="lucide:chevron-right" class="size-4" />
           </Button>
         </div>
-
       </div>
 
       <Button @click="openAddDialog">

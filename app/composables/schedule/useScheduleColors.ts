@@ -5,6 +5,7 @@ export const defaultScheduleColors: Record<CalendarType, string> = {
   [CalendarType.WORK]: '#6366f1',
   [CalendarType.VACATION]: '#f59e0b',
   [CalendarType.SICK_LEAVE]: '#ef4444',
+  [CalendarType.ABSENCE]: '#a855f7',
   [CalendarType.EXAMINATION]: '#3b82f6',
   [CalendarType.OTHER]: '#6b7280',
 }

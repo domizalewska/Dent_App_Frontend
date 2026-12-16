@@ -1,16 +1,35 @@
 <script setup lang="ts">
 import FullCalendar from '@fullcalendar/vue3'
 import timeGridPlugin from '@fullcalendar/timegrid'
+import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import resourceTimeGridPlugin from '@fullcalendar/resource-timegrid'
 import plLocale from '@fullcalendar/core/locales/pl'
+import type { CalendarOptions, EventInput } from '@fullcalendar/core'
 import { Icon } from '@iconify/vue'
+import {
+  addDays,
+  addMonths,
+  differenceInCalendarDays,
+  endOfMonth,
+  endOfWeek,
+  format,
+  startOfMonth,
+  startOfWeek,
+} from 'date-fns'
 import { useAPI } from '~/composables/useAPI'
 import { formatDateToString } from '~/utils/formatDate'
-import type { DoctorsScheduleResponse } from '~/types'
+import type { AppointmentType, PersonSummary } from '~/types'
+import type { PaginatedResult } from '~/types/api/pagination.types'
 import AppointmentDialog from '~/components/schedule-room/dialog/AppointmentDialog.vue'
-import { appointmentsByDoctorKey, AppointmentsEndpoints } from '~/features/appointments'
-import { mockScheduleDoctors } from '~/mock/schedule-doctors/mockScheduleDoctors'
+import BaseMultiselect from '~/components/base/form/BaseMultiselect.vue'
+import {
+  APPOINTMENT_FILTER_PREFIX,
+  appointmentsByDoctorKey,
+  AppointmentsEndpoints,
+} from '~/features/appointments'
+import { UsersEndpoints } from '~/features/users'
+import { dateRangeQuery, entryEnd, entryStart, personName } from '~/utils/calendarEntry'
 
 definePageMeta({ layout: 'dashboard', ssr: false })
 
@@ -21,128 +40,203 @@ const { setHeader, resetHeader } = useHeader()
 resetHeader()
 setHeader('Grafik lekarzy')
 
-const currentDate = ref(new Date())
-const calendarRef = ref()
-const calendarWrapper = ref<HTMLElement | null>(null)
+type RangePreset = 'day' | 'week' | 'two-weeks' | 'month' | 'two-months' | 'custom'
 
-onMounted(() => {
-  const observer = new ResizeObserver(() => {
-    calendarRef.value?.getApi()?.updateSize()
-  })
-  if (calendarWrapper.value) observer.observe(calendarWrapper.value)
-  onUnmounted(() => observer.disconnect())
-})
+const PRESETS: { value: RangePreset; label: string }[] = [
+  { value: 'day', label: 'Dziś' },
+  { value: 'week', label: 'Tydzień' },
+  { value: 'two-weeks', label: '2 tygodnie' },
+  { value: 'month', label: 'Miesiąc' },
+  { value: 'two-months', label: '2 miesiące' },
+  { value: 'custom', label: 'Dowolny okres' },
+]
 
-function goPrev() {
-  calendarRef.value?.getApi().prev()
-  currentDate.value = calendarRef.value?.getApi().getDate()
-}
+const DOCTOR_COLORS = [
+  '#257de0',
+  '#f47230',
+  '#00a888',
+  '#8b5cf6',
+  '#e0457b',
+  '#c2900a',
+  '#0891b2',
+  '#64748b',
+]
+const RESOURCE_VIEW_MAX_DAYS = 14
 
-function goNext() {
-  calendarRef.value?.getApi().next()
-  currentDate.value = calendarRef.value?.getApi().getDate()
-}
+const preset = ref<RangePreset>('week')
+const anchor = ref(new Date())
+const customFrom = ref(format(new Date(), 'yyyy-MM-dd'))
+const customTo = ref(format(addDays(new Date(), 13), 'yyyy-MM-dd'))
 
-function goToday() {
-  calendarRef.value?.getApi().today()
-  currentDate.value = new Date()
-}
-
-const dateLabel = computed(() => {
-  const d = currentDate.value
-  const day = d.getDay()
-  const monday = new Date(d)
-  monday.setDate(d.getDate() - (day === 0 ? 6 : day - 1))
-  const sunday = new Date(monday)
-  sunday.setDate(monday.getDate() + 6)
-  return `${formatDateToString(monday, 'd MMM')} – ${formatDateToString(sunday, 'd MMM yyyy')}`
-})
-
-const dateRangeQuery = computed(() => {
-  const d = currentDate.value
-  const day = d.getDay()
-  const monday = new Date(d)
-  monday.setDate(d.getDate() - (day === 0 ? 6 : day - 1))
-  const sunday = new Date(monday)
-  sunday.setDate(monday.getDate() + 6)
-  return {
-    date_from: monday.toISOString().slice(0, 10),
-    date_to: sunday.toISOString().slice(0, 10),
+function rangeFor(kind: RangePreset, date: Date): { start: Date; end: Date } {
+  switch (kind) {
+    case 'day':
+      return { start: date, end: date }
+    case 'week':
+      return {
+        start: startOfWeek(date, { weekStartsOn: 1 }),
+        end: endOfWeek(date, { weekStartsOn: 1 }),
+      }
+    case 'two-weeks': {
+      const start = startOfWeek(date, { weekStartsOn: 1 })
+      return { start, end: addDays(start, 13) }
+    }
+    case 'month':
+      return { start: startOfMonth(date), end: endOfMonth(date) }
+    case 'two-months':
+      return { start: startOfMonth(date), end: endOfMonth(addMonths(date, 1)) }
+    case 'custom': {
+      const start = new Date(customFrom.value)
+      const end = new Date(customTo.value)
+      return end < start ? { start, end: start } : { start, end }
+    }
   }
-})
+}
 
-const { data: schedule, pending } = useAPI<DoctorsScheduleResponse>(
-  AppointmentsEndpoints.BY_DOCTORS,
-  {
-    key: appointmentsByDoctorKey,
-    query: dateRangeQuery,
-    server: false,
-    default: () => mockScheduleDoctors,
-  },
+const range = computed(() => rangeFor(preset.value, anchor.value))
+const rangeDays = computed(() => differenceInCalendarDays(range.value.end, range.value.start) + 1)
+const from = computed(() => format(range.value.start, 'yyyy-MM-dd'))
+const to = computed(() => format(range.value.end, 'yyyy-MM-dd'))
+
+function shift(direction: 1 | -1) {
+  const date = anchor.value
+  switch (preset.value) {
+    case 'day':
+      anchor.value = addDays(date, direction)
+      break
+    case 'week':
+      anchor.value = addDays(date, 7 * direction)
+      break
+    case 'two-weeks':
+      anchor.value = addDays(date, 14 * direction)
+      break
+    case 'month':
+      anchor.value = addMonths(date, direction)
+      break
+    case 'two-months':
+      anchor.value = addMonths(date, 2 * direction)
+      break
+    case 'custom': {
+      const days = rangeDays.value * direction
+      customFrom.value = format(addDays(new Date(customFrom.value), days), 'yyyy-MM-dd')
+      customTo.value = format(addDays(new Date(customTo.value), days), 'yyyy-MM-dd')
+    }
+  }
+}
+
+function selectPreset(value: RangePreset) {
+  if (value === 'custom') {
+    customFrom.value = from.value
+    customTo.value = to.value
+  } else {
+    anchor.value = new Date()
+  }
+  preset.value = value
+}
+
+const dateLabel = computed(() =>
+  rangeDays.value === 1
+    ? formatDateToString(range.value.start, 'EEEE, d MMMM yyyy')
+    : `${formatDateToString(range.value.start, 'd MMM')} – ${formatDateToString(range.value.end, 'd MMM yyyy')}`,
 )
 
-const selectedDoctorUuids = ref<Set<string>>(new Set())
+const { data: doctorsData } = useAPI<PersonSummary[]>(UsersEndpoints.DENTIST_LIST_SELECT, {
+  key: 'dentists-select',
+})
+const doctors = computed(() => doctorsData.value ?? [])
+const selectedDoctorUuids = ref<string[]>([])
 
 watch(
-  () => schedule.value?.doctors,
-  (doctors) => {
-    if (doctors?.length && selectedDoctorUuids.value.size === 0) {
-      selectedDoctorUuids.value = new Set(doctors.map((d) => d.uuid))
+  doctors,
+  (list) => {
+    if (list.length && selectedDoctorUuids.value.length === 0) {
+      selectedDoctorUuids.value = list.map((d) => d.uuid)
     }
   },
   { immediate: true },
 )
 
-function toggleDoctor(uuid: string) {
-  const next = new Set(selectedDoctorUuids.value)
-  if (next.has(uuid)) {
-    if (next.size > 1) next.delete(uuid)
-  } else {
-    next.add(uuid)
-  }
-  selectedDoctorUuids.value = next
+const doctorColor = (uuid: string) => {
+  const index = doctors.value.findIndex((d) => d.uuid === uuid)
+  return DOCTOR_COLORS[(index < 0 ? 0 : index) % DOCTOR_COLORS.length]!
 }
 
+const query = computed(() => ({
+  ...dateRangeQuery(APPOINTMENT_FILTER_PREFIX, from.value, to.value),
+  ...Object.fromEntries(
+    selectedDoctorUuids.value.map((uuid, i) => [
+      `${APPOINTMENT_FILTER_PREFIX}[user_uuids][${i}]`,
+      uuid,
+    ]),
+  ),
+}))
+
+const { data: appointmentsData, pending } = useAPI<PaginatedResult<AppointmentType>>(
+  AppointmentsEndpoints.BASE,
+  { key: appointmentsByDoctorKey, query },
+)
+const appointments = computed(() => appointmentsData.value?.data ?? [])
+
+const selectedDoctors = computed(() =>
+  doctors.value.filter((d) => selectedDoctorUuids.value.includes(d.uuid)),
+)
+const useResourceView = computed(() => rangeDays.value <= RESOURCE_VIEW_MAX_DAYS)
+
 const resources = computed(() =>
-  schedule.value.doctors
-    .filter((d) => selectedDoctorUuids.value.has(d.uuid))
-    .map((d) => ({
-      id: d.uuid,
-      title: `${d.first_name} ${d.last_name}`,
-      extendedProps: { jobPosition: d.job_position?.name },
-    })),
+  selectedDoctors.value.map((d) => ({
+    id: d.uuid,
+    title: personName(d),
+    eventColor: doctorColor(d.uuid),
+  })),
 )
 
 const events = computed(() =>
-  Object.entries(schedule.value.appointments_by_doctor).flatMap(([doctorUuid, appointments]) =>
-    appointments.map((a) => ({
-      id: a.uuid,
-      resourceId: doctorUuid,
-      start: a.start_date,
-      end: a.end_date,
-      title: `${a.patient.first_name} ${a.patient.last_name}`,
-      extendedProps: { appointment: a },
-    })),
-  ),
+  appointments.value
+    .filter((a) => a.start_time)
+    .flatMap((a): EventInput[] => {
+      const patient = personName(a.patients?.[0]) || a.name || 'Wizyta'
+      const doctorsOfVisit = (a.users ?? []).filter((u) =>
+        selectedDoctorUuids.value.includes(u.uuid),
+      )
+      if (useResourceView.value) {
+        return [
+          {
+            id: a.uuid,
+            resourceIds: doctorsOfVisit.map((u) => u.uuid),
+            start: entryStart(a),
+            end: entryEnd(a),
+            title: patient,
+          },
+        ]
+      }
+      return doctorsOfVisit.map((doctor) => ({
+        id: a.uuid,
+        start: entryStart(a),
+        end: entryEnd(a),
+        title: `${doctor.last_name}: ${patient}`,
+        color: doctorColor(doctor.uuid),
+      }))
+    }),
 )
 
 const { open, close, activeComponent, activeProps } = useDialog()
 
 function openAddDialog() {
-  open(AppointmentDialog, { date: currentDate.value.toISOString().slice(0, 10) })
+  open(AppointmentDialog, { date: from.value })
 }
 
 function openEditDialog(uuid: string) {
-  const appointment = Object.values(schedule.value.appointments_by_doctor)
-    .flat()
-    .find((a) => a.uuid === uuid)
+  const appointment = appointments.value.find((a) => a.uuid === uuid)
   if (appointment) open(AppointmentDialog, { appointment })
 }
 
-const calendarOptions = computed(() => ({
-  plugins: [timeGridPlugin, resourceTimeGridPlugin, interactionPlugin],
-  initialView: 'resourceTimeGridWeek',
-  initialDate: currentDate.value,
+const calendarKey = computed(() => `${from.value}-${to.value}-${useResourceView.value}`)
+
+const calendarOptions = computed<CalendarOptions>(() => ({
+  plugins: [timeGridPlugin, dayGridPlugin, resourceTimeGridPlugin, interactionPlugin],
+  schedulerLicenseKey: 'GPL-My-Project-Is-Open-Source',
+  initialView: useResourceView.value ? 'resourceTimeGrid' : 'dayGrid',
+  visibleRange: { start: from.value, end: format(addDays(range.value.end, 1), 'yyyy-MM-dd') },
   locale: plLocale,
   headerToolbar: false,
   allDaySlot: false,
@@ -151,39 +245,52 @@ const calendarOptions = computed(() => ({
   slotDuration: '00:30:00',
   slotLabelInterval: '01:00:00',
   slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
-  dayHeaderFormat: { weekday: 'short', day: 'numeric', month: 'numeric' },
+  dayHeaderFormat: useResourceView.value
+    ? { weekday: 'short', day: 'numeric', month: 'numeric' }
+    : { weekday: 'short' },
+  datesAboveResources: rangeDays.value > 1,
   height: 'auto',
   nowIndicator: true,
+  dayMaxEvents: 4,
+  eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
   resources: resources.value,
   events: events.value,
-  resourceLabelContent: (arg: any) => {
-    const el = document.createElement('div')
-    el.className = 'resource-label'
-    el.innerHTML = `
-      <div class="resource-label__name">${arg.resource.title}</div>
-      ${arg.resource.extendedProps.jobPosition ? `<div class="resource-label__role">${arg.resource.extendedProps.jobPosition}</div>` : ''}
-    `
-    return { domNodes: [el] }
-  },
-  eventClick: (info: any) => openEditDialog(info.event.id),
+  eventClick: (info) => openEditDialog(info.event.id),
 }))
 </script>
 
 <template>
   <Card class="h-full overflow-hidden flex flex-col">
     <div class="flex flex-col">
-      <div class="flex items-center justify-between px-4 py-3 border-b border-border">
-        <div class="flex items-center gap-2">
-          <Button variant="outline" size="icon" @click="goPrev">
+      <div
+        class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-border"
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="icon" aria-label="Poprzedni okres" @click="shift(-1)">
             <Icon icon="lucide:chevron-left" class="size-4" />
           </Button>
-          <Button variant="outline" size="sm" @click="goToday">Dziś</Button>
-          <Button variant="outline" size="icon" @click="goNext">
+          <Button variant="outline" size="icon" aria-label="Następny okres" @click="shift(1)">
             <Icon icon="lucide:chevron-right" class="size-4" />
           </Button>
-          <span class="min-w-[200px] text-center text-sm font-medium px-2">
+          <span class="min-w-[200px] px-2 text-center text-sm font-medium capitalize">
             {{ dateLabel }}
           </span>
+          <ToggleGroup
+            :model-value="preset"
+            type="single"
+            variant="outline"
+            size="sm"
+            @update:model-value="(value) => value && selectPreset(value as RangePreset)"
+          >
+            <ToggleGroupItem v-for="item in PRESETS" :key="item.value" :value="item.value">
+              {{ item.label }}
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <template v-if="preset === 'custom'">
+            <Input v-model="customFrom" type="date" class="h-8 w-40" aria-label="Od" />
+            <span class="text-muted-foreground">–</span>
+            <Input v-model="customTo" type="date" class="h-8 w-40" aria-label="Do" />
+          </template>
         </div>
         <Button @click="openAddDialog">
           <Icon icon="lucide:plus" class="size-4" />
@@ -191,38 +298,46 @@ const calendarOptions = computed(() => ({
         </Button>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap px-4 py-2 border-b border-border bg-muted/30">
-        <span class="text-xs text-muted-foreground font-medium shrink-0">Lekarze:</span>
-        <button
-          v-for="doctor in schedule.doctors"
-          :key="doctor.uuid"
-          type="button"
-          class="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium border transition-colors"
-          :class="
-            selectedDoctorUuids.has(doctor.uuid)
-              ? 'bg-primary text-primary-foreground border-primary'
-              : 'bg-transparent text-muted-foreground border-border hover:bg-accent'
-          "
-          @click="toggleDoctor(doctor.uuid)"
-        >
-          <BaseUserAvatar :user="doctor" size="size-4" class="shrink-0" />
-          {{ doctor.first_name }} {{ doctor.last_name }}
-        </button>
+      <div class="flex flex-wrap items-center gap-3 px-4 py-2 border-b border-border bg-muted/30">
+        <div class="w-full max-w-xl">
+          <BaseMultiselect
+            v-model="selectedDoctorUuids"
+            :api="UsersEndpoints.DENTIST_LIST_SELECT"
+            :option-value="(d: PersonSummary) => d.uuid"
+            :option-label="(d: PersonSummary) => personName(d)"
+            placeholder="Wybierz lekarzy"
+          />
+        </div>
+        <div v-if="!useResourceView" class="flex flex-wrap gap-3 text-xs text-muted-foreground">
+          <span
+            v-for="doctor in selectedDoctors"
+            :key="doctor.uuid"
+            class="flex items-center gap-1.5"
+          >
+            <span class="size-2.5 rounded-sm" :style="{ background: doctorColor(doctor.uuid) }" />
+            {{ personName(doctor) }}
+          </span>
+        </div>
       </div>
     </div>
 
     <component :is="activeComponent" v-bind="activeProps" @close="close" />
 
+    <p
+      v-if="selectedDoctorUuids.length === 0"
+      class="flex flex-1 items-center justify-center text-sm text-muted-foreground"
+    >
+      Wybierz co najmniej jednego lekarza.
+    </p>
     <div
-      v-if="pending"
+      v-else-if="pending && appointments.length === 0"
       class="flex flex-1 items-center justify-center text-muted-foreground text-sm"
     >
       Wczytywanie grafiku...
     </div>
-
-    <div ref="calendarWrapper" v-else class="flex-1 overflow-auto doctors-schedule">
+    <div v-else class="flex-1 overflow-auto doctors-schedule">
       <ClientOnly>
-        <FullCalendar ref="calendarRef" :options="calendarOptions" />
+        <FullCalendar :key="calendarKey" :options="calendarOptions" />
       </ClientOnly>
     </div>
   </Card>

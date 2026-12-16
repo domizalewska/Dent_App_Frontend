@@ -51,7 +51,7 @@ const formSchema = toTypedSchema(
 )
 
 const seed = props.scheduleEvent ?? props.initialValues
-const initialValues = {
+const formInitialValues = {
   type: seed?.type ?? CalendarType.WORK,
   date: seed?.date ?? '',
   start_time: seed?.start_time ?? '',
@@ -61,8 +61,8 @@ const initialValues = {
   notes: seed?.notes ?? '',
 }
 
-function onSubmit(values: ScheduleEventPayload) {
-  emit('submit', values)
+function onSubmit(values: Record<string, unknown>) {
+  emit('submit', values as ScheduleEventPayload)
 }
 </script>
 
@@ -71,7 +71,7 @@ function onSubmit(values: ScheduleEventPayload) {
     v-slot="{ values }"
     class="divide-y"
     :validation-schema="formSchema"
-    :initial-values="initialValues"
+    :initial-values="formInitialValues"
     @submit="onSubmit"
   >
     <div class="px-4 py-4 space-y-3">

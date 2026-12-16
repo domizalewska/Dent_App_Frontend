@@ -1,31 +1,38 @@
 <script setup lang="ts">
-import type { UserPayload } from '~/types'
+import type { ReceiptPayload } from '~/types'
+import { useReceipt } from '~/composables/receipt/useReceipt'
+import ReceiptForm from '~/components/receipt/form/ReceiptForm.vue'
 
 interface Props {
-  patientUuid: string
+  patientUuid?: string
 }
 
-defineProps<Props>()
-
+const props = defineProps<Props>()
 const emit = defineEmits(['close'])
 
-const route = useRoute()
-const id = route.params.id as string
-const { editProfile } = useProfile()
+const { addReceipt, issueReceipt } = useReceipt()
 
-async function handleSubmit(values: UserPayload) {
-  await editProfile(id, values)
+async function handleSubmit(
+  values: Omit<ReceiptPayload, 'patient_uuid'> & { patient_uuid?: string },
+  send: boolean,
+) {
+  const receipt = await addReceipt({
+    ...values,
+    patient_uuid: props.patientUuid ?? values.patient_uuid ?? '',
+  }).catch(() => null)
+  if (!receipt) return
   emit('close')
+  if (send) await issueReceipt(receipt.uuid)
 }
 </script>
 
 <template>
   <Dialog open @update:open="emit('close')">
-    <DialogContent class="max-h-[85vh] w-500 flex flex-col overflow-hidden p-0">
+    <DialogContent class="max-h-[85vh] flex flex-col overflow-hidden p-0">
       <DialogHeader class="border-b px-4 py-3">
-        <DialogTitle class="text-md font-large">Recepta</DialogTitle>
+        <DialogTitle class="text-md font-large">Nowa recepta</DialogTitle>
       </DialogHeader>
-      <ReceiptForm @confirm="handleSubmit" @cancel="emit('close')" />
+      <ReceiptForm :with-patient="!patientUuid" @confirm="handleSubmit" @cancel="emit('close')" />
     </DialogContent>
   </Dialog>
 </template>

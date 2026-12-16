@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { TreatmentPayload, TreatmentType } from '~/types'
 import { useTreatments } from '~/composables/treatments/useTreatments'
+import BaseHistoryButton from '~/components/base/history/BaseHistoryButton.vue'
+import { TreatmentsEndpoints } from '~/features/treatments'
 
 const props = defineProps<{
   isEdit?: boolean
@@ -23,8 +25,13 @@ async function onSubmit(values: TreatmentPayload) {
 <template>
   <Dialog open @update:open="emit('close')">
     <DialogContent>
-      <DialogHeader>
+      <DialogHeader class="flex flex-row items-center justify-between">
         <DialogTitle>{{ isEdit ? 'Edytuj usługę' : 'Dodaj usługę' }}</DialogTitle>
+        <BaseHistoryButton
+          v-if="isEdit && initialValues?.uuid"
+          class="mr-6"
+          :endpoint="TreatmentsEndpoints.HISTORY(initialValues.uuid)"
+        />
       </DialogHeader>
       <TreatmentsForm :initial-values="initialValues" @submit="onSubmit" @cancel="emit('close')" />
     </DialogContent>

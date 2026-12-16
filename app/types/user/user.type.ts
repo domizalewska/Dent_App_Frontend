@@ -32,6 +32,8 @@ export type User = {
   apartment_number: string
   postal_code: string
   city: string
+  pwz_number?: string | null
+  gender?: 'MALE' | 'FEMALE' | null
 }
 
 export type UserPayload = {
@@ -45,6 +47,11 @@ export type UserPayload = {
   job_position_uuid?: string
   job_positions?: string[]
   pwz_number?: string
+  street?: string
+  house_number?: string
+  apartment_number?: string
+  postal_code?: string
+  city?: string
   is_active: boolean
   competencies?: TreatmentType[]
 }

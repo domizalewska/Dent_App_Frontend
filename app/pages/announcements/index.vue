@@ -26,7 +26,7 @@ function addOpenDialog() {
   open(AnnouncementsDialog)
 }
 
-const { globalSearch, paramsData, setPage, setSearch } = usePagination({
+const { globalSearch, paramsData, setPage, setPerPage, setSearch } = usePagination({
   stateKey: announcementsKey,
   initialSort: 'published_at,desc',
 })
@@ -41,7 +41,7 @@ const { data: announcementsData } = await usePaginatedAPI<Announcement>(
     <BaseHeader>
       <template #right>
         <div class="flex gap-2">
-          <BaseTableSearch :model-value="globalSearch" @search="setSearch" />
+          <BaseTableSearch :model-value="globalSearch ?? undefined" @search="setSearch" />
           <Button @click="addOpenDialog">
             <span class="font-normal">Dodaj ogłoszenie</span>
             <Icon icon="lucide:plus" />
@@ -67,6 +67,7 @@ const { data: announcementsData } = await usePaginatedAPI<Announcement>(
         :total-items="announcementsData?.pagination.total ?? 0"
         :per-page="announcementsData?.pagination.per_page ?? 15"
         @update:page="setPage"
+        @update:per-page="setPerPage"
       />
     </div>
   </div>

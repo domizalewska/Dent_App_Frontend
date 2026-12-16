@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useBreadcrumbs } from '~/composables/useBreadcrumbs'
 import { useHeader } from '~/composables/useHeader'
-import { getUsersColumns, UsersEndpoints } from '~/features/users'
+import { getUsersColumns, UsersEndpoints, usersKey } from '~/features/users'
 import type { User } from '~/types'
 import BaseTableSearch from '~/components/base/search/BaseTableSearch.vue'
 import BaseSwitch from '~/components/base/buttons/BaseSwitch.vue'
@@ -11,7 +11,6 @@ import DataTable from '~/components/ui/data-table/data-table.vue'
 import { Icon } from '@iconify/vue'
 import { useDialog } from '~/composables/useDialog'
 import UsersDialog from '~/components/users/dialog/UsersDialog.vue'
-import { usersKey } from '~/features/users'
 
 definePageMeta({ layout: 'dashboard' })
 
@@ -34,11 +33,19 @@ async function addOpenDialog() {
   open(UsersDialog)
 }
 
-const { globalSearch, paramsData, setPage, setSort, sortingState, fullFilterList, setSearch } =
-  usePagination({
-    stateKey: 'users-table',
-    initialSort: 'created_at,desc',
-  })
+const {
+  globalSearch,
+  paramsData,
+  setPage,
+  setPerPage,
+  setSort,
+  sortingState,
+  fullFilterList,
+  setSearch,
+} = usePagination({
+  stateKey: 'users-table',
+  initialSort: 'created_at,desc',
+})
 
 const query = computed(() => ({
   ...paramsData.value,
@@ -66,7 +73,7 @@ const { data: usersData, status } = await usePaginatedAPI<User>(UsersEndpoints.B
       <BaseHeader v-if="usersData?.data">
         <template #right>
           <div class="flex gap-2">
-            <BaseTableSearch :model-value="globalSearch" @search="setSearch" />
+            <BaseTableSearch :model-value="globalSearch ?? undefined" @search="setSearch" />
             <BaseExportFile
               :params="fullFilterList"
               :extensions="['xlsx', 'csv', 'pdf']"
@@ -99,6 +106,7 @@ const { data: usersData, status } = await usePaginatedAPI<User>(UsersEndpoints.B
         :on-sorting-change="setSort"
         :on-row-click="(row) => router.push(`/users/${row.uuid}`)"
         @update:page="setPage"
+        @update:per-page="setPerPage"
       />
     </div>
   </Card>

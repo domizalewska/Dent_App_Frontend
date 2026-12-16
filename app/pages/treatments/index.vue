@@ -27,17 +27,25 @@ function onEdit(record: TreatmentType) {
   open(TreatmentsDialog, { isEdit: true, initialValues: record })
 }
 
-const { globalSearch, paramsData, setPage, setSort, sortingState, fullFilterList, setSearch } =
-  usePagination({
-    stateKey: treatmentsKey,
-    initialSort: 'created_at,desc',
-  })
+const {
+  globalSearch,
+  paramsData,
+  setPage,
+  setPerPage,
+  setSort,
+  sortingState,
+  fullFilterList,
+  setSearch,
+} = usePagination({
+  stateKey: treatmentsKey,
+  initialSort: 'created_at,desc',
+})
 
 const { data: treatmentsData, status } = await usePaginatedAPI<TreatmentType>(
   TreatmentsEndpoints.BASE,
   {
     key: treatmentsKey,
-    paramsData,
+    query: paramsData,
   },
 )
 
@@ -54,7 +62,7 @@ setHeader('Usługi')
       <BaseHeader v-if="treatmentsData?.data">
         <template #right>
           <div class="flex gap-2">
-            <BaseTableSearch :model-value="globalSearch" @search="setSearch" />
+            <BaseTableSearch :model-value="globalSearch ?? undefined" @search="setSearch" />
             <BaseExportFile
               :params="fullFilterList"
               :extensions="['xlsx', 'csv', 'pdf']"
@@ -87,6 +95,7 @@ setHeader('Usługi')
         :on-sorting-change="setSort"
         :on-row-click="(row) => onEdit(row)"
         @update:page="setPage"
+        @update:per-page="setPerPage"
       />
     </div>
   </Card>

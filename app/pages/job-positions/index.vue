@@ -4,12 +4,11 @@ import { useBreadcrumbs } from '~/composables/useBreadcrumbs'
 import { useHeader } from '~/composables/useHeader'
 import type { JobPosition } from '~/types/job-position/job-position.type'
 import { jobPositionsColumns } from '~/features/job-positions/job-positions.columns'
-import { JobPositionsEndpoints } from '~/features/job-positions'
+import { JobPositionsEndpoints, jobPositionsKey } from '~/features/job-positions'
 import BaseTableSearch from '~/components/base/search/BaseTableSearch.vue'
 import { Icon } from '@iconify/vue'
 import JobPositionAddDialog from '~/components/job-positions/dialog/JobPositionAddDialog.vue'
 import JobPositionEditDialog from '~/components/job-positions/dialog/JobPositionEditDialog.vue'
-import { jobPositionsKey } from '~/features/job-positions'
 import { useDialog } from '~/composables/useDialog'
 
 definePageMeta({
@@ -25,11 +24,19 @@ setHeader('Stanowiska pracy')
 const { open, close, activeProps, activeComponent } = useDialog()
 
 const {
-  data: jobPositionsData,
-  pending,
-  error,
-} = await usePaginatedAPI<JobPosition>(JobPositionsEndpoints.BASE, {
+  globalSearch,
+  setSearch,
+  paramsData,
+  setPage,
+  setPerPage,
+  setSort,
+  sortingState,
+  fullFilterList,
+} = usePagination({ stateKey: jobPositionsKey, initialSort: 'name,asc' })
+
+const { data: jobPositionsData } = await usePaginatedAPI<JobPosition>(JobPositionsEndpoints.BASE, {
   key: jobPositionsKey,
+  query: paramsData,
 })
 
 function addDialogOpen() {
@@ -48,6 +55,7 @@ function onEdit(record: JobPosition) {
         <template #left>
           <div class="flex gap-2">
             <BaseExportFile
+              :params="fullFilterList"
               :extensions="['xlsx', 'csv', 'pdf']"
               :endpoint="JobPositionsEndpoints.EXPORT"
               file-name="Tabela stanowisk"
@@ -56,7 +64,7 @@ function onEdit(record: JobPosition) {
         </template>
         <template #right>
           <div class="flex gap-2">
-            <BaseTableSearch />
+            <BaseTableSearch :model-value="globalSearch ?? undefined" @search="setSearch" />
             <Button variant="default" @click="addDialogOpen">
               <span class="text-sm text-color mt-2 mb-2">
                 {{ 'Dodaj wpis' }}
@@ -73,7 +81,14 @@ function onEdit(record: JobPosition) {
         v-if="jobPositionsData?.data"
         :columns="jobPositionsColumns"
         :data="jobPositionsData.data"
+        :total-items="jobPositionsData.pagination.total"
+        :current-page="jobPositionsData.pagination.current_page"
+        :per-page="jobPositionsData.pagination.per_page"
+        :sorting="sortingState"
+        :on-sorting-change="setSort"
         :on-row-click="(row) => onEdit(row)"
+        @update:page="setPage"
+        @update:per-page="setPerPage"
       />
     </div>
   </Card>

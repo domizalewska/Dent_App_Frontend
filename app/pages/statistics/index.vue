@@ -1,61 +1,86 @@
 <script setup lang="ts">
 import { useBreadcrumbs } from '~/composables/useBreadcrumbs'
 import { useHeader } from '~/composables/useHeader'
+import { useAPI } from '~/composables/useAPI'
 import BaseTableSearch from '~/components/base/search/BaseTableSearch.vue'
 import BaseHeader from '~/components/base/header/BaseHeader.vue'
 import DataTable from '~/components/ui/data-table/data-table.vue'
-import type { StatisticUser } from '~/types'
+import HoursTotalsTiles from '~/components/statistics/widgets/HoursTotalsTiles.vue'
+import HoursMonthlyOverview from '~/components/statistics/widgets/HoursMonthlyOverview.vue'
+import type { HoursPeriodSummary, StatisticUser } from '~/types'
 import { StatisticsEndpoints, statisticsKey, statisticsUsersColumns } from '~/features/statistics'
-import { mockStatisticsUsers } from '~/mock/statistics/mockStatistics'
 
 definePageMeta({ layout: 'dashboard' })
 
 const { set } = useBreadcrumbs()
 const { setHeader, resetHeader } = useHeader()
 
-set([{ name: 'Statystyki', link: '/statistics' }])
+set([{ name: 'Statystyki pracowników', link: '/statistics' }])
 resetHeader()
-setHeader('Statystyki')
+setHeader('Statystyki pracowników')
 
-const { globalSearch, paramsData, setPage, setSort, sortingState, setSearch } = usePagination({
-  stateKey: statisticsKey,
+const { globalSearch, paramsData, setPage, setPerPage, setSort, sortingState, setSearch } =
+  usePagination({
+    stateKey: statisticsKey,
+  })
+
+const { period, query: periodQuery } = useStatisticsPeriod()
+
+const query = computed(() => ({ ...paramsData.value, ...periodQuery.value }))
+
+const { data: statisticsData } = await usePaginatedAPI<StatisticUser>(StatisticsEndpoints.USERS, {
+  key: statisticsKey,
+  query,
 })
 
-const { period } = useStatisticsPeriod()
+const { data: totals, status: totalsStatus } = await useAPI<HoursPeriodSummary>(
+  StatisticsEndpoints.EMPLOYEES_SUMMARY,
+  { key: 'statistics-employees-summary', query: periodQuery },
+)
 
-const query = computed(() => ({ ...paramsData.value, ...period.value }))
-
-const { data: statisticsData, status } = await usePaginatedAPI<StatisticUser>(
-  StatisticsEndpoints.USERS,
-  { key: statisticsKey, query },
+const { data: monthly, status: monthlyStatus } = await useAPI<HoursPeriodSummary[]>(
+  StatisticsEndpoints.EMPLOYEES_MONTHLY,
+  { key: 'statistics-employees-monthly', query: computed(() => ({ year: period.value.year })) },
 )
 </script>
 <template>
-  <Card class="h-full">
-    <div class="flex flex-col px-4">
+  <Card class="h-full overflow-y-auto">
+    <div class="flex flex-col gap-4 px-4 pb-6">
       <BaseHeader>
         <template #left>
-          <StatisticsMonthPicker v-model="period" />
+          <StatisticsMonthPicker />
         </template>
         <template #right>
-          <BaseTableSearch :model-value="globalSearch" @search="setSearch" />
+          <BaseTableSearch :model-value="globalSearch ?? undefined" @search="setSearch" />
         </template>
       </BaseHeader>
-    </div>
 
-    <div class="h-full flex flex-col min-h-0 px-4">
-      <DataTable
-        :columns="statisticsUsersColumns"
-        :data="statisticsData?.data ?? mockStatisticsUsers"
-        :total-items="statisticsData?.pagination.total"
-        :current-page="statisticsData?.pagination.current_page"
-        :per-page="statisticsData?.pagination.per_page"
-        :sorting="sortingState"
-        :on-sorting-change="setSort"
-        @update:page="setPage"
-      >
-        <template #empty>Brak danych</template>
-      </DataTable>
+      <section>
+        <h3 class="mb-2 text-sm font-medium">Wszyscy pracownicy razem</h3>
+        <HoursTotalsTiles :totals="totals ?? undefined" :pending="totalsStatus === 'pending'" />
+      </section>
+
+      <div class="flex flex-col min-h-0">
+        <DataTable
+          :columns="statisticsUsersColumns"
+          :data="statisticsData?.data ?? []"
+          :total-items="statisticsData?.pagination.total"
+          :current-page="statisticsData?.pagination.current_page"
+          :per-page="statisticsData?.pagination.per_page"
+          :sorting="sortingState"
+          :on-sorting-change="setSort"
+          @update:page="setPage"
+          @update:per-page="setPerPage"
+        >
+          <template #empty>Brak danych</template>
+        </DataTable>
+      </div>
+
+      <HoursMonthlyOverview
+        :months="monthly ?? []"
+        :year="period.year"
+        :pending="monthlyStatus === 'pending'"
+      />
     </div>
   </Card>
 </template>

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Clock } from 'lucide-vue-next'
-import type { AppointmentType, PatientType } from '~/types'
+import type { AppointmentType, Patient } from '~/types'
 import { formatDateToString } from '~/utils/formatDate'
+import { personName, toDateOnly, toTimeOnly } from '~/utils/calendarEntry'
 
 interface Props {
-  patient: PatientType
+  patient: Patient
   lastAppointment?: AppointmentType
 }
 
@@ -22,12 +23,13 @@ defineProps<Props>()
       <div v-if="lastAppointment" class="flex items-center gap-3 rounded-lg border p-3">
         <Clock class="size-4 shrink-0 text-muted-foreground" />
         <div class="flex flex-col gap-0.5">
-          <span class="text-sm font-medium">{{ lastAppointment.name }}</span>
+          <span class="text-sm font-medium">{{ lastAppointment.name ?? 'Wizyta' }}</span>
           <span class="text-xs text-muted-foreground">
-            {{ formatDateToString(lastAppointment.start_date, 'dd MMMM yyyy, HH:mm') }}
+            {{ formatDateToString(toDateOnly(lastAppointment.date), 'dd MMMM yyyy') }}
+            {{ toTimeOnly(lastAppointment.start_time) }}
           </span>
           <span class="text-xs text-muted-foreground">
-            {{ lastAppointment.doctor.first_name }} {{ lastAppointment.doctor.last_name }}
+            {{ personName(lastAppointment.users?.[0]) }}
           </span>
         </div>
       </div>

@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import BaseHistoryButton from '~/components/base/history/BaseHistoryButton.vue'
 import { useBreadcrumbs } from '~/composables/useBreadcrumbs'
 import { useHeader } from '~/composables/useHeader'
 import type { User } from '~/types'
-import { UsersEndpoints } from '~/features/users'
+import { UsersEndpoints, profileKey } from '~/features/users'
 import { useAPI } from '~/composables/useAPI'
-import { profileKey } from '~/features/users'
 
 definePageMeta({
   layout: 'dashboard',
@@ -22,15 +22,19 @@ const { set } = useBreadcrumbs()
 
 set([{ name: 'Profil', link: '/profile' }])
 
-const {
-  data: userData,
-  pending,
-  error,
-} = await useAPI<User>(UsersEndpoints.DETAILS(id), { key: profileKey(id) })
+const { data: userData } = await useAPI<User>(UsersEndpoints.DETAILS(id), { key: profileKey(id) })
 </script>
 
 <template>
   <div class="flex flex-col w-full justify-center items-center px-6">
-    <ProfileTabs v-if="userData" :user="userData" />
+    <ClientOnly>
+      <Teleport to="#header-page-buttons">
+        <BaseHistoryButton
+          :endpoint="UsersEndpoints.HISTORY(id)"
+          title="Historia zmian pracownika"
+        />
+      </Teleport>
+    </ClientOnly>
+    <ProfileTabs v-if="userData" :user="userData" show-jobs />
   </div>
 </template>

@@ -2,8 +2,8 @@
 import DataTable from '~/components/ui/data-table/data-table.vue'
 import { useBreadcrumbs } from '~/composables/useBreadcrumbs'
 import { useHeader } from '~/composables/useHeader'
-import type { PatientType } from '~/types'
-import { patientsColumns, PatientsEndpoints } from '~/features/patients'
+import type { Patient } from '~/types'
+import { patientsColumns, PatientsEndpoints, patientsKey } from '~/features/patients'
 import BaseSkeletonHeader from '~/components/base/skeleton/header/BaseSkeletonHeader.vue'
 import BaseTableSkeleton from '~/components/base/skeleton/table/BaseTableSkeleton.vue'
 import BaseTableSearch from '~/components/base/search/BaseTableSearch.vue'
@@ -14,13 +14,21 @@ import { Icon } from '@iconify/vue'
 import PatientDialog from '~/components/patients/dialog/PatientDialog.vue'
 import { PatientRoutes } from '~/types/routes'
 import { useRouter } from '#vue-router'
-import { patientsKey } from '~/features/patients'
 
 definePageMeta({
   layout: 'dashboard',
 })
 
-const { globalSearch, setSearch } = usePagination({
+const {
+  globalSearch,
+  setSearch,
+  paramsData,
+  setPage,
+  setPerPage,
+  setSort,
+  sortingState,
+  fullFilterList,
+} = usePagination({
   stateKey: 'patient-table',
   initialSort: 'created_at,desc',
 })
@@ -37,11 +45,10 @@ const { setHeader, resetHeader } = useHeader()
 resetHeader()
 setHeader('Pacjenci')
 
-const {
-  data: patientsData,
-  pending,
-  error,
-} = await usePaginatedAPI<PatientType>(PatientsEndpoints.BASE, { key: patientsKey })
+const { data: patientsData, pending } = await usePaginatedAPI<Patient>(PatientsEndpoints.BASE, {
+  key: patientsKey,
+  query: paramsData,
+})
 
 async function addOpenDialog() {
   open(PatientDialog)
@@ -58,8 +65,9 @@ async function addOpenDialog() {
       <BaseHeader v-if="patientsData?.data">
         <template #right>
           <div class="flex gap-2">
-            <BaseTableSearch :model-value="globalSearch" @search="setSearch" />
+            <BaseTableSearch :model-value="globalSearch ?? undefined" @search="setSearch" />
             <BaseExportFile
+              :params="fullFilterList"
               :extensions="['xlsx', 'csv', 'pdf']"
               :endpoint="PatientsEndpoints.EXPORT"
               file-name="Tabela pacjentów"
@@ -81,7 +89,14 @@ async function addOpenDialog() {
           v-if="patientsData?.data"
           :columns="patientsColumns"
           :data="patientsData.data"
+          :total-items="patientsData.pagination.total"
+          :current-page="patientsData.pagination.current_page"
+          :per-page="patientsData.pagination.per_page"
+          :sorting="sortingState"
+          :on-sorting-change="setSort"
           :on-row-click="(row) => router.push(PatientRoutes.PATIENT_PROFILE(row.uuid))"
+          @update:page="setPage"
+          @update:per-page="setPerPage"
         />
       </div>
     </div>

@@ -1,23 +1,43 @@
 import type { Medicine, Patient, User } from '~/types'
 
-export type Receipt = {
-  uuid: string
-  name: string
-  type: ReceiptEnumType
-  code: string
-  created_at: string
-  updated_at: string
-  status: string
-  patient: Patient
-  doctor: User
-  medicine: Medicine
-  medicine_uuid: string
+export enum ReceiptStatus {
+  DRAFT = 'DRAFT',
+  ISSUED = 'ISSUED',
+  REALIZED = 'REALIZED',
+  CANCELLED = 'CANCELLED',
+  EXPIRED = 'EXPIRED',
 }
 
-export type ReceiptPayload = Omit<Receipt, 'uuid'>
+export type ReceiptMedicine = Medicine & {
+  quantity: number
+  dosage: string
+}
 
-export enum ReceiptEnumType {
-  RP = 'RP',
-  RPZ = 'RPZ',
-  RPW = 'RPW',
+export type Receipt = {
+  uuid: string
+  name: string | null
+  code: string | null
+  status: ReceiptStatus
+  patient_uuid: string
+  doctor_uuid: string
+  external_reference: string | null
+  created_at: string
+  updated_at: string
+  patient?: Patient
+  doctor?: User
+  medicines?: ReceiptMedicine[]
+}
+
+export type ReceiptMedicinePayload = {
+  medicine_uuid: string
+  quantity: number
+  dosage: string
+}
+
+export type ReceiptPayload = {
+  name?: string | null
+  status: ReceiptStatus
+  patient_uuid: string
+  doctor_uuid: string
+  medicines: ReceiptMedicinePayload[]
 }

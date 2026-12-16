@@ -16,10 +16,13 @@ const props = withDefaults(defineProps<Props>(), {
 
 const model = defineModel<string[]>({ default: () => [] })
 
-const { data } = useAPI<{ data: T[] }>(props.api)
+const { data } = useAPI<T[] | { data: T[] }>(props.api)
 const open = ref(false)
 
-const options = computed(() => data.value?.data ?? [])
+const options = computed<T[]>(() => {
+  const value = data.value as T[] | { data: T[] } | null | undefined
+  return Array.isArray(value) ? value : (value?.data ?? [])
+})
 
 const selectedOptions = computed(() =>
   options.value.filter((o) => model.value.includes(props.optionValue(o))),

@@ -21,7 +21,7 @@ defineProps<Props>()
       class="mt-0.5 text-xs tabular-nums"
       :class="isSelected ? 'opacity-70' : 'text-muted-foreground'"
     >
-      {{ slotNumber }} slots
+      {{ slotNumber }} {{ slotNumber === 1 ? 'wpis' : 'wpisy' }}
     </span>
   </button>
 </template>

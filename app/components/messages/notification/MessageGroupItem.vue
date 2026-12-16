@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatDateToString } from '~/utils/formatDate'
+import { formatMessageTime } from '~/utils/formatDate'
 import type { MessageGroupType } from '~/types'
 
 interface Props {
@@ -40,13 +40,11 @@ const emit = defineEmits<{ select: [group: MessageGroupType] }>()
         <div class="flex items-center justify-between gap-2">
           <span class="text-sm font-medium truncate">{{ group.name }}</span>
           <span class="text-[11px] text-muted-foreground shrink-0">
-            {{
-              group.last_message ? formatDateToString(group.last_message.created_at, 'HH:mm') : ''
-            }}
+            {{ group.last_message ? formatMessageTime(group.last_message.created_at) : '' }}
           </span>
         </div>
         <span class="text-xs text-muted-foreground truncate">
-          <span v-if="group.last_message" class="font-medium">
+          <span v-if="group.last_message?.sender" class="font-medium">
             {{ group.last_message.sender.first_name }}:
           </span>
           {{ group.last_message?.message ?? 'Brak wiadomości' }}

@@ -5,6 +5,21 @@ export type StatisticUser = {
   work_hours: number
   vacation_hours: number
   sick_leave_hours: number
+  total_hours: number
+  required_hours: number
+  difference_hours: number
+}
+
+export type HoursPeriodSummary = {
+  year: number
+  month: number | null
+  employees: number
+  work_hours: number
+  sick_leave_hours: number
+  vacation_hours: number
+  total_hours: number
+  required_hours: number
+  difference_hours: number
 }
 
 export enum HoursType {
@@ -17,6 +32,9 @@ export interface HoursSummary {
   praca: number
   l4: number
   urlop: number
+  suma: number
+  norma: number
+  roznica: number
 }
 
 export interface HoursDistributionItem {

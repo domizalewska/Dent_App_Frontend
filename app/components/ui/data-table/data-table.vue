@@ -24,7 +24,7 @@ const props = defineProps<{
   perPage?: number
 }>();
 
-const emit = defineEmits<{ 'update:page': [page: number] }>()
+const emit = defineEmits<{ 'update:page': [page: number]; 'update:perPage': [perPage: number] }>()
 
 const internalSorting = ref<SortingState>([])
 
@@ -106,12 +106,13 @@ function handleRowClick(row: TData, event: MouseEvent) {
         </TableBody>
       </Table>
     </div>
-    <div class="flex items-center justify-center py-4 space-x-2 shrink-0">
+    <div v-if="totalItems !== undefined" class="flex items-center py-4 shrink-0">
       <DataTablePaginator
         :current-page="currentPage ?? 1"
-        :total-items="totalItems ?? 0"
+        :total-items="totalItems"
         :per-page="perPage ?? 15"
         @update:page="emit('update:page', $event)"
+        @update:per-page="emit('update:perPage', $event)"
       />
     </div>
   </div>

@@ -5,16 +5,22 @@ import timeGridPlugin from '@fullcalendar/timegrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import plLocale from '@fullcalendar/core/locales/pl'
 import { h } from 'vue'
-import type { DateSelectArg, EventClickArg, EventDropArg } from '@fullcalendar/core'
+import { addDays, format, parseISO, subDays } from 'date-fns'
+import type {
+  CalendarOptions,
+  DateSelectArg,
+  EventClickArg,
+  EventDropArg,
+} from '@fullcalendar/core'
 import { AlertCircle } from 'lucide-vue-next'
 import { toast } from 'vue-sonner'
 import { toastErrorStyle } from '~/utils/toast'
-import { useDialog } from '~/composables/useDialog.ts'
+import { useDialog } from '~/composables/useDialog'
 import { useSchedule } from '~/composables/schedule/useSchedule'
 import { useDayOfWeek } from '~/composables/schedule/useDayOfWeek'
 import ScheduleEventDialog from '~/components/schedule/dialog/ScheduleEventDialog.vue'
 import type { ScheduleEvent, ScheduleRule } from '~/types'
-import { CalendarType, DayOfWeek } from '~/types'
+import { CalendarType } from '~/types'
 import { ScheduleRuleEndpoints, scheduleRulesKey } from '~/features/schedule'
 
 definePageMeta({ layout: 'dashboard' })
@@ -27,18 +33,11 @@ resetHeader()
 setHeader('Grafik')
 
 const { open, close, activeProps, activeComponent } = useDialog()
-const { events, updateEvent } = useSchedule()
+const { events, updateEvent, fetchEvents } = useSchedule()
 const { getDayNumber } = useDayOfWeek()
 
 const { data: rulesData } = useAPI<{ data: ScheduleRule[] }>(ScheduleRuleEndpoints.BASE, {
   key: scheduleRulesKey,
-  default: () => ({
-    data: [
-      { uuid: 'mock-rule-1', day: DayOfWeek.Monday, start_time: '08:00', end_time: '16:00' },
-      { uuid: 'mock-rule-2', day: DayOfWeek.Wednesday, start_time: '10:00', end_time: '18:00' },
-      { uuid: 'mock-rule-3', day: DayOfWeek.Friday, start_time: '09:00', end_time: '15:00' },
-    ] as ScheduleRule[],
-  }),
 })
 const rules = computed(() => rulesData.value?.data ?? [])
 
@@ -51,7 +50,9 @@ const calendarEvents = computed(() => [
     return {
       id: e.uuid,
       start: isWork ? `${e.date}T${e.start_time}` : e.date_from,
-      end: isWork ? `${e.date}T${e.end_time}` : e.date_to,
+      end: isWork
+        ? `${e.date}T${e.end_time}`
+        : format(addDays(parseISO(e.date_to), 1), 'yyyy-MM-dd'),
       allDay: !isWork,
       extendedProps: { source: e },
       backgroundColor: 'transparent',
@@ -75,7 +76,9 @@ const errorToast = (message: string) =>
 function isDateBlocked(date: string): boolean {
   return events.value.some(
     (e) =>
-      (e.type === CalendarType.VACATION || e.type === CalendarType.SICK_LEAVE) &&
+      (e.type === CalendarType.VACATION ||
+        e.type === CalendarType.SICK_LEAVE ||
+        e.type === CalendarType.ABSENCE) &&
       date >= e.date_from &&
       date <= e.date_to,
   )
@@ -84,7 +87,7 @@ function isDateBlocked(date: string): boolean {
 function openAdd(info: DateSelectArg) {
   const date = info.startStr.slice(0, 10)
   if (isDateBlocked(date)) {
-    toast('Nie można dodać wpisu — dzień jest zajęty przez urlop lub L4', {
+    toast('Nie można dodać wpisu — dzień jest zajęty przez urlop, L4 lub nieobecność', {
       style: toastErrorStyle,
     })
     return
@@ -96,7 +99,7 @@ function onEventClick(info: EventClickArg) {
   if (info.event.id.startsWith('rule-')) {
     const date = info.event.startStr.slice(0, 10)
     if (isDateBlocked(date)) {
-      toast('Nie można dodać wpisu — dzień jest zajęty przez urlop lub L4', {
+      toast('Nie można dodać wpisu — dzień jest zajęty przez urlop, L4 lub nieobecność', {
         style: toastErrorStyle,
       })
       return
@@ -118,9 +121,7 @@ function onEventDrop(info: EventDropArg) {
   const date = info.event.startStr.slice(0, 10)
   if (isDateBlocked(date)) {
     info.revert()
-    toast('Nie można przenieść wpisu — dzień jest zajęty przez urlop lub L4', {
-      style: toastErrorStyle,
-    })
+    errorToast('Nie można przenieść wpisu — dzień jest zajęty przez urlop, L4 lub nieobecność')
     return
   }
   const { source } = info.event.extendedProps as { source: ScheduleEvent }
@@ -135,7 +136,7 @@ function onEventDrop(info: EventDropArg) {
         }
       : {
           date_from: info.event.startStr.slice(0, 10),
-          date_to: info.event.endStr.slice(0, 10),
+          date_to: format(subDays(parseISO(info.event.endStr.slice(0, 10)), 1), 'yyyy-MM-dd'),
         }),
   })
 }
@@ -167,7 +168,7 @@ function handleMonth() {
   calendarRef.value.getApi().changeView('dayGridMonth')
 }
 
-const options = computed(() => ({
+const options = computed<CalendarOptions>(() => ({
   plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
   initialView: 'timeGridWeek',
   locale: plLocale,
@@ -182,9 +183,10 @@ const options = computed(() => ({
   slotLabelInterval: '01:00:00',
   eventMaxStack: 1,
   slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
-  datesSet: (info: { view: { title: string; type: string } }) => {
+  datesSet: (info: { startStr: string; endStr: string; view: { title: string; type: string } }) => {
     calendarTitle.value = info.view.title
     currentView.value = info.view.type
+    fetchEvents(info.startStr.slice(0, 10), info.endStr.slice(0, 10))
   },
   headerToolbar: false,
   select: openAdd,

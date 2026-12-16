@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useField } from 'vee-validate'
-import { BriefcaseMedicalIcon, PalmtreeIcon, ThermometerIcon } from 'lucide-vue-next'
+import { BriefcaseMedicalIcon, PalmtreeIcon, ThermometerIcon, UserXIcon } from 'lucide-vue-next'
 import { CalendarType } from '~/types'
 
 const { value } = useField<CalendarType>('type')
@@ -14,11 +14,12 @@ const options = [
   },
   { value: CalendarType.VACATION, label: 'Urlop', icon: PalmtreeIcon, color: 'text-amber-500' },
   { value: CalendarType.SICK_LEAVE, label: 'L4', icon: ThermometerIcon, color: 'text-red-500' },
+  { value: CalendarType.ABSENCE, label: 'Nieobecność', icon: UserXIcon, color: 'text-purple-500' },
 ]
 </script>
 
 <template>
-  <div class="grid grid-cols-3 gap-2">
+  <div class="grid grid-cols-4 gap-2">
     <button
       v-for="opt in options"
       :key="opt.value"

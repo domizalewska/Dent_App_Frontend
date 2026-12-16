@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import type { User } from '~/types'
 import ProfileBackgroundPicture from '~/components/profile/header/ProfileBackgroundPicture.vue'
+import UserJobsCard from '~/components/users/jobs/UserJobsCard.vue'
 
 interface Props {
   user: User
+  showJobs?: boolean
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
-const tabs = [
+const tabs = computed(() => [
   { name: 'Dane podstawowe', value: 'info' },
+  ...(props.showJobs ? [{ name: 'Umowy', value: 'jobs' }] : []),
   // { name: 'Kompetencje', value: 'competencies' },
   // { name: 'Archiwum wizyt', value: 'visits' },
+  { name: 'Grafik', value: 'schedule' },
   { name: 'Hasło', value: 'password' },
-]
+])
 </script>
 
 <template>
@@ -38,6 +42,12 @@ const tabs = [
     <!--    <TabsContent value="competencies">-->
     <!--      <CompetenciesCard :user="user" />-->
     <!--    </TabsContent>-->
+    <TabsContent v-if="showJobs" value="jobs">
+      <UserJobsCard :user-uuid="user.uuid" />
+    </TabsContent>
+    <TabsContent value="schedule">
+      <CalendarCard />
+    </TabsContent>
     <TabsContent value="password">
       <PasswordCard />
     </TabsContent>

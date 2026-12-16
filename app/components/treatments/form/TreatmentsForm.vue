@@ -2,9 +2,11 @@
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
 import { Form } from 'vee-validate'
-import type { TreatmentPayload, TreatmentType } from '~/types'
+import type { TreatmentPayload, TreatmentType, NamedRecord } from '~/types'
 import BaseInputForm from '~/components/base/form/BaseInputForm.vue'
 import BaseTextareaForm from '~/components/base/form/BaseTextareaForm.vue'
+import BaseMultiselect from '~/components/base/form/BaseMultiselect.vue'
+import { MaterialsEndpoints } from '~/features/materials'
 
 const props = defineProps<{
   initialValues?: TreatmentType
@@ -31,8 +33,10 @@ const initialFormValues = {
   price: props.initialValues?.price ?? 0,
 }
 
-function onSubmit(values: TreatmentPayload) {
-  emit('submit', values)
+const materials = ref<string[]>((props.initialValues?.materials ?? []).map((m) => m.uuid))
+
+function onSubmit(values: Record<string, unknown>) {
+  emit('submit', { ...(values as Omit<TreatmentPayload, 'materials'>), materials: materials.value })
 }
 </script>
 
@@ -52,6 +56,16 @@ function onSubmit(values: TreatmentPayload) {
         placeholder="Wprowadź dodatkowy opis"
       />
       <BaseInputForm name="price" label="Cena" placeholder="Wpisz cenę" />
+      <div class="mt-4">
+        <BaseMultiselect
+          v-model="materials"
+          label="Materiały (opcjonalnie)"
+          :api="MaterialsEndpoints.LIST_SELECT"
+          :option-value="(m: NamedRecord) => m.uuid"
+          :option-label="(m: NamedRecord) => m.name"
+          placeholder="Wybierz materiały zużywane przy usłudze"
+        />
+      </div>
     </div>
     <div class="mt-5 flex items-center justify-end gap-3 border-t pt-4">
       <Button variant="ghost" size="sm" type="button" class="rounded-lg" @click="emit('cancel')">

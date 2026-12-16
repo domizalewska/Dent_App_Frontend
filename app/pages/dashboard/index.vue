@@ -3,14 +3,17 @@ import { useBreadcrumbs } from '~/composables/useBreadcrumbs'
 import { useHeader } from '~/composables/useHeader'
 import { ActivityIcon, CalendarIcon, StethoscopeIcon } from 'lucide-vue-next'
 import { useAPI } from '~/composables/useAPI'
-import type { AppointmentType, User } from '~/types'
+import type { AppointmentType, RoomType, User } from '~/types'
 import { AppointmentsEndpoints, appointmentsTodayKey } from '~/features/appointments'
 import { TeamActivityEndpoints, teamActivityKey } from '~/features/team-activity'
-import { mockTodayAppointments } from '~/mock/appointments/mockTodayAppointments'
+import { RoomsEndpoints } from '~/features/rooms'
+import { toTimeOnly } from '~/utils/calendarEntry'
 
 definePageMeta({
   layout: 'dashboard',
 })
+
+const WORKING_MINUTES_PER_ROOM = 12 * 60
 
 const { set } = useBreadcrumbs()
 const { setHeader, resetHeader } = useHeader()
@@ -19,18 +22,48 @@ set([{ name: 'Pulpit', link: '/dashboard' }])
 resetHeader()
 setHeader('Pulpit')
 
-const { data: appointments, status } = await useAPI<AppointmentType[]>(
+const { data: appointmentsData, status } = await useAPI<AppointmentType[]>(
   AppointmentsEndpoints.TODAY,
   {
     key: appointmentsTodayKey,
     server: false,
-    default: () => mockTodayAppointments,
   },
+)
+
+const appointments = computed(() =>
+  [...(appointmentsData.value ?? [])].sort((a, b) =>
+    toTimeOnly(a.start_time).localeCompare(toTimeOnly(b.start_time)),
+  ),
 )
 
 const { data: teamData, status: teamStatus } = await useAPI<User[]>(TeamActivityEndpoints.TODAY, {
   key: teamActivityKey,
   server: false,
+})
+
+const { data: roomsData } = await useAPI<RoomType[]>(RoomsEndpoints.LIST_SELECT, {
+  key: 'dashboard-rooms',
+  server: false,
+})
+
+function minutes(time?: string | null): number {
+  const [h = 0, m = 0] = toTimeOnly(time).split(':').map(Number)
+  return h * 60 + m
+}
+
+const noShowCount = computed(() => appointments.value.filter((a) => a.no_show).length)
+
+const activeDoctorsCount = computed(
+  () => new Set(appointments.value.flatMap((a) => (a.users ?? []).map((u) => u.uuid))).size,
+)
+
+const roomOccupancy = computed(() => {
+  const roomsCount = roomsData.value?.length ?? 0
+  if (!roomsCount) return '—'
+  const booked = appointments.value
+    .filter((a) => a.room_uuid && a.start_time && a.end_time)
+    .reduce((sum, a) => sum + Math.max(minutes(a.end_time) - minutes(a.start_time), 0), 0)
+  return `${Math.min(Math.round((booked / (roomsCount * WORKING_MINUTES_PER_ROOM)) * 100), 100)}%`
 })
 </script>
 
@@ -40,21 +73,21 @@ const { data: teamData, status: teamStatus } = await useAPI<User[]>(TeamActivity
       <div class="grid grid-cols-3 gap-4 w-full">
         <StatisticWidgets
           label="Wizyty dzisiaj"
-          :value="38"
+          :value="appointments.length"
           :icon="CalendarIcon"
-          hint="8 oczekujących"
+          :hint="noShowCount ? `${noShowCount} nieodbytych` : undefined"
         />
         <StatisticWidgets
-          label="Aktywni lekarze"
-          :value="9"
+          label="Lekarze z wizytami"
+          :value="activeDoctorsCount"
           :icon="StethoscopeIcon"
-          hint="2 na urlopie"
+          :hint="`${teamData?.length ?? 0} osób w pracy`"
         />
         <StatisticWidgets
           label="Obłożenie gabinetów"
-          value="82%"
+          :value="roomOccupancy"
           :icon="ActivityIcon"
-          :trend="{ value: '+5% wzg. tygodnia', direction: 'up' }"
+          hint="Względem 12 h pracy gabinetu"
         />
       </div>
       <div class="flex gap-6 w-full">

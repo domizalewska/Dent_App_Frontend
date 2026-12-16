@@ -56,6 +56,39 @@ export const statisticsUsersColumns: ColumnDef<StatisticUser>[] = [
       ),
   },
   {
+    accessorKey: 'total_hours',
+    header: () => h('div', { class: 'flex item-center text-center text-foreground' }, 'Suma'),
+    cell: ({ row }) =>
+      h(
+        'div',
+        { class: 'text-left font-medium text-foreground' },
+        String(row.original.total_hours),
+      ),
+  },
+  {
+    accessorKey: 'required_hours',
+    header: () => h('div', { class: 'flex item-center text-center text-foreground' }, 'Norma'),
+    cell: ({ row }) =>
+      h(
+        'div',
+        { class: 'text-left font-normal text-muted-foreground' },
+        String(row.original.required_hours),
+      ),
+  },
+  {
+    accessorKey: 'difference_hours',
+    header: () => h('div', { class: 'flex item-center text-center text-foreground' }, 'Różnica'),
+    cell: ({ row }) => {
+      const value = row.original.difference_hours
+      const sign = value > 0 ? '+' : value < 0 ? '−' : ''
+      return h(
+        'div',
+        { class: 'text-left font-normal text-muted-foreground tabular-nums' },
+        `${sign}${Math.abs(value)}`,
+      )
+    },
+  },
+  {
     accessorKey: 'action',
     header: () => h('div', { class: 'flex item-center' }),
     cell: ({ row }) => h(StatisticsUserColumnAction, { uuid: row.original.user.uuid }),

@@ -25,3 +25,9 @@ export type MessageGroupPayload = {
   name: string
   user_uuids?: string[]
 }
+
+export type ConversationType = {
+  user: User
+  last_message: MessageType
+  unread_count: number
+}

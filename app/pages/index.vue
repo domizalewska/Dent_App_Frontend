@@ -1,5 +1,9 @@
-<setup lang="ts"></setup>
+<script setup lang="ts">
+const { isAuthenticated } = useAuth()
+
+await navigateTo(isAuthenticated.value ? '/dashboard' : '/login', { replace: true })
+</script>
 
 <template>
-  <NuxtWelcome />
+  <div />
 </template>

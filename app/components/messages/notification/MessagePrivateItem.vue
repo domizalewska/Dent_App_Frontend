@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatDateToString } from '~/utils/formatDate'
+import { formatMessageTime } from '~/utils/formatDate'
 import type { MessageType, User } from '~/types'
 
 interface Props {
@@ -35,7 +35,7 @@ const emit = defineEmits<{ select: [] }>()
             >{{ user.first_name }} {{ user.last_name }}</span
           >
           <span class="text-[11px] text-muted-foreground shrink-0">
-            {{ lastMessage ? formatDateToString(lastMessage.created_at, 'HH:mm') : '' }}
+            {{ lastMessage ? formatMessageTime(lastMessage.created_at) : '' }}
           </span>
         </div>
         <span class="text-xs text-muted-foreground truncate">

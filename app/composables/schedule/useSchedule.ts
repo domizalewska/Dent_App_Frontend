@@ -1,62 +1,95 @@
 import { toast } from 'vue-sonner'
-import { ScheduleEndpoints } from '~/features/schedule'
+import { EMPLOYEE_SCHEDULE_FILTER_PREFIX, EmployeeScheduleEndpoints } from '~/features/schedule'
 import { CalendarType } from '~/types'
-import type { ScheduleEvent, ScheduleEventPayload } from '~/types'
+import type {
+  CalendarEntry,
+  CalendarEntryPayload,
+  ScheduleEvent,
+  ScheduleEventPayload,
+  User,
+} from '~/types'
+import type { PaginatedResult } from '~/types/api/pagination.types'
 import { toastSuccessStyle, toastErrorStyle } from '~/utils/toast'
+import { dateRangeQuery, toDateOnly, toTimeOnly } from '~/utils/calendarEntry'
 
-const mockEvents: ScheduleEvent[] = [
-  {
-    uuid: 'mock-1',
-    type: CalendarType.WORK,
-    date: '2026-08-04',
-    start_time: '08:00',
-    end_time: '16:00',
-    date_from: '',
-    date_to: '',
-  },
-  {
-    uuid: 'mock-2',
-    type: CalendarType.WORK,
-    date: '2026-08-05',
-    start_time: '09:00',
-    end_time: '17:00',
-    date_from: '',
-    date_to: '',
-  },
-  {
-    uuid: 'mock-3',
-    type: CalendarType.VACATION,
-    date: '',
-    start_time: '',
-    end_time: '',
-    date_from: '2026-08-11',
-    date_to: '2026-08-15',
-  },
-  {
-    uuid: 'mock-4',
-    type: CalendarType.SICK_LEAVE,
-    date: '',
-    start_time: '',
-    end_time: '',
-    date_from: '2026-07-28',
-    date_to: '2026-07-30',
-  },
-]
-
-const events = ref<ScheduleEvent[]>([...mockEvents])
+const events = ref<ScheduleEvent[]>([])
 const isLoading = ref(false)
+const lastRange = ref<{ from: string; to: string } | null>(null)
+
+function hasTimes(type: CalendarType) {
+  return type === CalendarType.WORK
+}
+
+function toScheduleEvent(entry: CalendarEntry): ScheduleEvent {
+  const date = toDateOnly(entry.date)
+  const endDate = toDateOnly(entry.end_date) || date
+
+  return hasTimes(entry.type)
+    ? {
+        uuid: entry.uuid,
+        type: entry.type,
+        date,
+        start_time: toTimeOnly(entry.start_time),
+        end_time: toTimeOnly(entry.end_time),
+        date_from: '',
+        date_to: '',
+        notes: entry.description ?? undefined,
+      }
+    : {
+        uuid: entry.uuid,
+        type: entry.type,
+        date: '',
+        start_time: '',
+        end_time: '',
+        date_from: date,
+        date_to: endDate,
+        notes: entry.description ?? undefined,
+      }
+}
+
+function toPayload(event: ScheduleEventPayload): CalendarEntryPayload {
+  return hasTimes(event.type)
+    ? {
+        type: event.type,
+        date: event.date,
+        end_date: null,
+        start_time: event.start_time,
+        end_time: event.end_time,
+        description: event.notes ?? null,
+      }
+    : {
+        type: event.type,
+        date: event.date_from,
+        end_date: event.date_to,
+        start_time: null,
+        end_time: null,
+        description: event.notes ?? null,
+      }
+}
 
 export function useSchedule() {
   const { $api } = useNuxtApp()
   const api = $api as typeof $fetch
+  const { user } = useAuth()
 
-  async function fetchEvents() {
+  async function currentUserUuid(): Promise<string> {
+    if (user.value?.uuid) return user.value.uuid
+    const me = await api<User>('/user/user-info')
+    user.value = me
+    return me.uuid
+  }
+
+  async function fetchEvents(from?: string, to?: string) {
+    const range = from && to ? { from, to } : lastRange.value
+    if (!range) return
+    lastRange.value = range
+
     try {
       isLoading.value = true
-      const response = await api<{ data: ScheduleEvent[] }>(ScheduleEndpoints.BASE)
-      events.value = response.data
-    } catch {
-      // keep mock data on error during development
+      const response = await api<PaginatedResult<CalendarEntry>>(EmployeeScheduleEndpoints.MY, {
+        query: dateRangeQuery(EMPLOYEE_SCHEDULE_FILTER_PREFIX, range.from, range.to),
+      })
+      events.value = response.data.map(toScheduleEvent)
     } finally {
       isLoading.value = false
     }
@@ -64,38 +97,41 @@ export function useSchedule() {
 
   async function addEvent(payload: ScheduleEventPayload) {
     try {
-      const response = await api<{ data: ScheduleEvent }>(ScheduleEndpoints.BASE, {
+      const created = await api<CalendarEntry>(EmployeeScheduleEndpoints.BASE, {
         method: 'POST',
-        body: payload,
+        body: toPayload(payload),
       })
-      events.value.push(response.data)
+      await api(EmployeeScheduleEndpoints.USERS(created.uuid), {
+        method: 'PATCH',
+        body: { users: [await currentUserUuid()] },
+      })
+      await fetchEvents()
       toast.success('Wpis został dodany', { style: toastSuccessStyle })
     } catch {
-      events.value.push({ ...payload, uuid: `mock-${Date.now()}` })
-      toast.success('Wpis został dodany', { style: toastSuccessStyle })
+      toast.error('Błąd podczas dodawania wpisu', { style: toastErrorStyle })
     }
   }
 
   async function updateEvent(uuid: string, payload: ScheduleEventPayload) {
-    const previous = [...events.value]
-    events.value = events.value.map((e) => (e.uuid === uuid ? { ...payload, uuid } : e))
     try {
-      await api(ScheduleEndpoints.DETAILS(uuid), { method: 'PUT', body: payload })
+      await api(EmployeeScheduleEndpoints.DETAILS(uuid), {
+        method: 'PUT',
+        body: toPayload(payload),
+      })
+      await fetchEvents()
       toast.success('Wpis został zaktualizowany', { style: toastSuccessStyle })
     } catch {
-      events.value = previous
+      await fetchEvents()
       toast.error('Błąd podczas aktualizacji', { style: toastErrorStyle })
     }
   }
 
   async function deleteEvent(uuid: string) {
-    const previous = [...events.value]
-    events.value = events.value.filter((e) => e.uuid !== uuid)
     try {
-      await api(ScheduleEndpoints.DETAILS(uuid), { method: 'DELETE' })
+      await api(EmployeeScheduleEndpoints.DETAILS(uuid), { method: 'DELETE' })
+      events.value = events.value.filter((e) => e.uuid !== uuid)
       toast.success('Wpis został usunięty', { style: toastSuccessStyle })
     } catch {
-      events.value = previous
       toast.error('Błąd podczas usuwania', { style: toastErrorStyle })
     }
   }

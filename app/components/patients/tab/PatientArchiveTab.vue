@@ -10,15 +10,21 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const { data, pending, error } = usePaginatedAPI<VisitType>(() =>
-  PatientsEndpoints.VISITS(props.patientUuid),
+const { paramsData, setPage, setPerPage, setSort, sortingState } = usePagination({
+  stateKey: `patient-visits-${props.patientUuid}`,
+  initialSort: 'date,desc',
+})
+
+const { data, pending, error } = usePaginatedAPI<VisitType>(
+  () => PatientsEndpoints.VISITS(props.patientUuid),
+  { query: paramsData },
 )
 </script>
 
 <template>
   <Card class="overflow-hidden rounded-t-none">
     <CardContent class="p-0">
-      <BaseTableSkeleton v-if="pending" :columns="5" />
+      <BaseTableSkeleton v-if="pending && !data" :columns="5" />
 
       <p v-else-if="error" class="py-8 text-center text-sm text-destructive">
         Nie udało się załadować historii wizyt
@@ -29,6 +35,13 @@ const { data, pending, error } = usePaginatedAPI<VisitType>(() =>
           v-if="data?.data?.length"
           :columns="patientAppointmentsColumns"
           :data="data.data"
+          :total-items="data.pagination.total"
+          :current-page="data.pagination.current_page"
+          :per-page="data.pagination.per_page"
+          :sorting="sortingState"
+          :on-sorting-change="setSort"
+          @update:page="setPage"
+          @update:per-page="setPerPage"
         />
         <p v-else class="py-8 text-center text-sm text-muted-foreground">Brak wizyt w archiwum</p>
       </template>
