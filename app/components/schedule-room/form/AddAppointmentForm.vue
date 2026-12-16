@@ -2,21 +2,14 @@
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
 import { Form } from 'vee-validate'
-import type {
-  AppointmentPayload,
-  AppointmentType,
-  RoomType,
-  User,
-  Patient,
-  TreatmentType,
-} from '~/types'
+import type { AppointmentPayload, AppointmentType, RoomType, User, TreatmentType } from '~/types'
 import BaseInputForm from '~/components/base/form/BaseInputForm.vue'
 import BaseSelectForm from '~/components/base/form/BaseSelectForm.vue'
 import BaseTextareaForm from '~/components/base/form/BaseTextareaForm.vue'
 import BaseSwitchForm from '~/components/base/form/BaseSwitchForm.vue'
 import { RoomsEndpoints } from '~/features/rooms'
 import { UsersEndpoints } from '~/features/users'
-import { PatientsEndpoints } from '~/features/patients'
+import PatientSearchForm from '~/components/base/form/PatientSearchForm.vue'
 import { TreatmentsEndpoints } from '~/features/treatments'
 import { toTimeOnly } from '~/utils/calendarEntry'
 
@@ -80,13 +73,10 @@ function onSubmit(values: Record<string, unknown>) {
         :option-value="(r: RoomType) => r.uuid"
         :option-label="(r: RoomType) => r.name"
       />
-      <BaseSelectForm
+      <PatientSearchForm
         name="patient_uuid"
         label="Pacjent"
-        :api-url="PatientsEndpoints.LIST_SELECT"
-        :option-value="(p: Patient) => p.uuid"
-        :option-label="(p: Patient) => `${p.first_name} ${p.last_name}`"
-        immediate-fetch
+        :initial-patient="props.initialValues?.patients?.[0] ?? null"
       />
       <BaseSelectForm
         name="doctor_uuid"

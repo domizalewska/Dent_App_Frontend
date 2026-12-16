@@ -1,15 +1,15 @@
 import { h } from 'vue'
 import type { ColumnDef } from '@tanstack/vue-table'
 import { formatDateToString } from '~/utils/formatDate'
-import type { PatientType } from '~/types'
+import type { Patient } from '~/types'
 import { Button } from '~/components/ui/button'
 import { Trash2 } from 'lucide-vue-next'
 import { sortableHeader } from '~/utils/sortingHelper'
 
-export const patientsColumns: ColumnDef<PatientType>[] = [
+export const patientsColumns: ColumnDef<Patient>[] = [
   {
     accessorKey: 'last_name',
-    header: () => h('div', { class: 'flex item-center text-center text-foreground' }, 'Użytkownik'),
+    header: sortableHeader('Pacjent'),
     cell: ({ row }) => {
       return h(
         'div',
@@ -17,6 +17,7 @@ export const patientsColumns: ColumnDef<PatientType>[] = [
         row.original.first_name + ' ' + row.original.last_name,
       )
     },
+    enableSorting: true,
   },
   {
     accessorKey: 'email',
@@ -27,12 +28,15 @@ export const patientsColumns: ColumnDef<PatientType>[] = [
     enableSorting: true,
   },
   {
-    accessorKey: 'phone',
-    header: sortableHeader('Telefon'),
+    accessorKey: 'phone_number',
+    header: () => h('div', { class: 'flex item-center text-center text-foreground' }, 'Telefon'),
     cell: ({ row }) => {
-      return h('div', { class: 'text-left font-normal text-muted-foreground' }, row.original.phone)
+      return h(
+        'div',
+        { class: 'text-left font-normal text-muted-foreground' },
+        row.original.phone_number ?? '—',
+      )
     },
-    enableSorting: true,
   },
   {
     accessorKey: 'pesel',
@@ -60,7 +64,7 @@ export const patientsColumns: ColumnDef<PatientType>[] = [
   {
     accessorKey: 'action',
     header: () => h('div', { class: 'flex item-center text-center text-foreground' }),
-    cell: ({ row }) => {
+    cell: () => {
       return h(
         'div',
         { class: 'text-left font-normal text-muted-foreground' },

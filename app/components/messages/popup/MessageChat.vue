@@ -1,16 +1,26 @@
 <script setup lang="ts">
 import type { MessageGroupType, User } from '~/types'
 
-interface Props {
-  group?: MessageGroupType
-  user?: User
-}
-
-defineProps<Props>()
 const emit = defineEmits<{ close: [] }>()
 
-const { messages, isLoadingMessages, selectedGroup, selectGroup } = useMessageGroups()
-const { privateMessages, selectedUser, selectUser } = useMessages()
+const { messages, isLoadingMessages, selectedGroup, selectGroup, clearGroup } = useMessageGroups()
+const {
+  privateMessages,
+  selectedUser,
+  selectUser,
+  clearUser,
+  isLoadingMessages: isLoadingPrivate,
+} = useMessages()
+
+async function openGroup(group: MessageGroupType) {
+  clearUser()
+  await selectGroup(group)
+}
+
+async function openUser(user: User) {
+  clearGroup()
+  await selectUser(user)
+}
 
 const showCreateGroup = ref(false)
 const showGroupSettings = ref(false)
@@ -26,21 +36,25 @@ const displayMessages = computed(() =>
   >
     <div class="flex flex-1 min-h-0">
       <MessageChatUsersList
-        :selected-uuid="selectedGroup?.uuid"
-        @select="selectGroup"
-        @select-user="selectUser"
+        :selected-group-uuid="selectedGroup?.uuid"
+        :selected-user-uuid="selectedUser?.uuid"
+        @select="openGroup"
+        @select-user="openUser"
       />
 
       <div class="flex flex-col flex-1 min-w-0">
         <MessageChatHeader
-          v-if="selectedGroup || user"
-          :group="selectedGroup"
-          :user="user"
+          v-if="selectedGroup || selectedUser"
+          :group="selectedGroup ?? undefined"
+          :user="selectedUser ?? undefined"
           @close="emit('close')"
           @create-group="showCreateGroup = true"
           @group-settings="showGroupSettings = true"
         />
-        <MessageChatContent :messages="displayMessages" :is-loading="isLoadingMessages" />
+        <MessageChatContent
+          :messages="displayMessages"
+          :is-loading="selectedGroup ? isLoadingMessages : isLoadingPrivate"
+        />
       </div>
     </div>
   </Card>

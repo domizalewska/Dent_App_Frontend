@@ -56,7 +56,6 @@ export const getUsersColumns = (deactivateUser: (uuid: string) => void): ColumnD
         row.original?.phone_number,
       )
     },
-    enableSorting: true,
   },
   {
     accessorKey: 'private_phone_number',
@@ -69,12 +68,10 @@ export const getUsersColumns = (deactivateUser: (uuid: string) => void): ColumnD
         row.original?.private_phone_number,
       )
     },
-    enableSorting: true,
   },
   {
     accessorKey: 'created_at',
-    header: () =>
-      h('div', { class: 'flex item-center text-center text-foreground' }, 'Data rejestracji'),
+    header: sortableHeader('Data rejestracji'),
     cell: ({ row }) => {
       return h(
         'div',
@@ -82,11 +79,12 @@ export const getUsersColumns = (deactivateUser: (uuid: string) => void): ColumnD
         formatDateToString(row.original.created_at, 'dd-MM-yyyy'),
       )
     },
+    enableSorting: true,
   },
   {
     accessorKey: 'is_active',
-    header: () =>
-      h('div', { class: 'flex item-center text-center text-foreground' }, 'Użytkownik aktywny'),
+    enableSorting: true,
+    header: sortableHeader('Użytkownik aktywny'),
     cell: ({ row }) => {
       return h(
         'div',

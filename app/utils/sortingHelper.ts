@@ -1,15 +1,21 @@
 import { h } from 'vue'
-import { ArrowUpDown } from 'lucide-vue-next'
+import type { Column } from '@tanstack/vue-table'
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-vue-next'
 import { Button } from '~/components/ui/button'
 
 export const sortableHeader =
   (label: string) =>
-  ({ column }: { column: any }) =>
-    h(
+  <TData>({ column }: { column: Column<TData, unknown> }) => {
+    const sorted = column.getIsSorted()
+    const icon = sorted === 'asc' ? ArrowUp : sorted === 'desc' ? ArrowDown : ArrowUpDown
+    return h(
       Button,
       {
         variant: 'ghost',
-        onClick: () => column.toggleSorting(column.getIsSorted() === 'asc'),
+        class: sorted ? 'text-foreground' : '',
+        'aria-sort': sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none',
+        onClick: () => column.toggleSorting(sorted === 'asc'),
       },
-      () => [label, h(ArrowUpDown, { class: 'ml-2 h-4 w-4' })],
+      () => [label, h(icon, { class: `ml-2 h-4 w-4 ${sorted ? '' : 'opacity-50'}` })],
     )
+  }

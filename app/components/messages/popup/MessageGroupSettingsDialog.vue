@@ -14,8 +14,6 @@ const isSaving = ref(false)
 const isDeleting = ref(false)
 const showDeleteConfirm = ref(false)
 
-const existingUuids = computed(() => selectedGroup.value?.users.map((u) => u.uuid) ?? [])
-
 async function save() {
   if (!selectedGroup.value || !name.value.trim()) return
   isSaving.value = true

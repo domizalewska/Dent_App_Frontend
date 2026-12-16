@@ -36,12 +36,14 @@ const defaultStatusConfig = {
 export const receiptColumns: ColumnDef<Receipt>[] = [
   {
     accessorKey: 'code',
-    header: () => h('div', { class: 'text-foreground' }, 'Kod recepty'),
+    header: sortableHeader('Kod recepty'),
+    enableSorting: true,
     cell: ({ row }) => h('div', { class: 'text-left font-medium' }, row.original.code ?? '—'),
   },
   {
     accessorKey: 'name',
-    header: () => h('div', { class: 'text-foreground' }, 'Nazwa'),
+    header: sortableHeader('Nazwa'),
+    enableSorting: true,
     cell: ({ row }) =>
       h(
         'div',
@@ -63,7 +65,8 @@ export const receiptColumns: ColumnDef<Receipt>[] = [
   },
   {
     accessorKey: 'status',
-    header: () => h('div', { class: 'text-foreground' }, 'Status'),
+    header: sortableHeader('Status'),
+    enableSorting: true,
     cell: ({ row }) => {
       const config = statusConfig[row.original.status] ?? defaultStatusConfig
       return h(

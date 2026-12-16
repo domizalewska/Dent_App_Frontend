@@ -9,7 +9,7 @@ import BaseInputForm from '~/components/base/form/BaseInputForm.vue'
 import BaseSelectForm from '~/components/base/form/BaseSelectForm.vue'
 import MedicineSearchForm from '~/components/base/form/MedicineSearchForm.vue'
 import { UsersEndpoints } from '~/features/users'
-import { PatientsEndpoints } from '~/features/patients'
+import PatientSearchForm from '~/components/base/form/PatientSearchForm.vue'
 
 const props = defineProps<{
   withPatient?: boolean
@@ -80,15 +80,7 @@ const onSubmit = handleSubmit((values) => {
 <template>
   <form class="flex flex-1 flex-col min-h-0 overflow-hidden" @submit="onSubmit">
     <div class="flex-1 overflow-y-auto min-h-0 px-3 py-4 flex flex-col gap-4">
-      <BaseSelectForm
-        v-if="withPatient"
-        name="patient_uuid"
-        label="Pacjent"
-        :api-url="PatientsEndpoints.LIST_SELECT"
-        :option-value="(p: PersonSummary) => p.uuid"
-        :option-label="(p: PersonSummary) => `${p.first_name} ${p.last_name}`"
-        immediate-fetch
-      />
+      <PatientSearchForm v-if="withPatient" name="patient_uuid" label="Pacjent" />
       <BaseSelectForm
         name="doctor_uuid"
         label="Lekarz wystawiający"

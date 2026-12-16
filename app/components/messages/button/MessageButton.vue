@@ -17,11 +17,13 @@ onMounted(() => Promise.all([fetchGroups(), fetchConversations()]))
 useIntervalFn(() => Promise.all([fetchGroups(), fetchConversations()]), 60_000)
 
 async function handleSelect(group: MessageGroupType) {
+  clearUser()
   await selectGroup(group)
   popoverOpen.value = false
 }
 
 async function handleSelectUser(user: User) {
+  clearGroup()
   await selectUser(user)
   popoverOpen.value = false
 }
@@ -47,8 +49,6 @@ async function handleSelectUser(user: User) {
 
   <MessageChat
     v-if="selectedGroup || selectedUser"
-    :group="selectedGroup"
-    :user="selectedUser"
     @close="
       () => {
         clearGroup()

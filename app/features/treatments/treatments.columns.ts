@@ -61,8 +61,8 @@ export const getTreatmentsColumns = (
   },
   {
     accessorKey: 'created_at',
-    header: () =>
-      h('div', { class: 'flex item-center text-center text-foreground' }, 'Data dodania'),
+    enableSorting: true,
+    header: sortableHeader('Data dodania'),
     cell: ({ row }) => {
       return h(
         'div',
