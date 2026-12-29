@@ -61,11 +61,12 @@ const initialValues = {
   private_email: props.user.private_email ?? '',
   phone_number: props.user.phone_number ?? '',
   private_phone_number: props.user.private_phone_number ?? '',
-  job_position_uuid: props.user.job_positions?.[0]?.uuid ?? '',
+  job_position_uuid: props.user.job_position?.uuid ?? '',
   is_active: props.user.is_active,
 }
 
-async function onSubmit(values: UserPayload) {
+async function onSubmit(formValues: Record<string, unknown>) {
+  const values = formValues as UserPayload
   const payload: UserPayload = {
     ...values,
   }

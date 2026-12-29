@@ -25,7 +25,8 @@ export type User = {
   profile_picture?: string
   avatar_path?: string
   background_path?: string
-  job_positions?: JobPosition[]
+  job_position?: JobPosition | null
+  permissions?: string[]
   competencies: TreatmentType[]
   street: string
   house_number: string

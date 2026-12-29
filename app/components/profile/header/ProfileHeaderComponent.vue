@@ -46,8 +46,8 @@ function handleAvatarAction() {
       <div class="flex items-center justify-between gap-2">
         <div>
           <h1 class="text-2xl font-bold">{{ user.first_name }} {{ user.last_name }}</h1>
-          <p v-if="user.job_positions" class="text-sm font-medium text-foreground">
-            {{ user.job_positions }}
+          <p v-if="user.job_position" class="text-sm font-medium text-foreground">
+            {{ user.job_position.name }}
           </p>
           <p v-else class="text-sm text-muted-foreground">Brak stanowiska</p>
         </div>

@@ -54,7 +54,7 @@ const initialFormValues = {
   private_email: props.initialValues?.private_email ?? '',
   phone_number: props.initialValues?.phone_number ?? '',
   private_phone_number: props.initialValues?.private_phone_number ?? '',
-  job_position_uuid: props.initialValues?.job_positions?.[0]?.uuid ?? '',
+  job_position_uuid: props.initialValues?.job_position?.uuid ?? '',
   pwz_number: props.initialValues?.pwz_number ?? '',
   street: props.initialValues?.street ?? '',
   house_number: props.initialValues?.house_number ?? '',
