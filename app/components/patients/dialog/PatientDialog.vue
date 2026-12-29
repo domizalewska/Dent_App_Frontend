@@ -19,7 +19,7 @@ async function onSubmit(values: PatientPayload) {
     await editRecord(id, values)
     emit('close')
   } else {
-    await addRecord(values as Patient)
+    await addRecord(values)
     emit('close')
   }
 }

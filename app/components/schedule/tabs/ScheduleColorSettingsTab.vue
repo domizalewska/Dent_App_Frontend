@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { CalendarType } from '~/types'
-import { defaultScheduleColors } from '~/composables/schedule/useScheduleColors'
 
 const emit = defineEmits(['cancel'])
 
 const { colors, setColor, reset } = useScheduleColors()
-const { getLabel } = useScheduleEventMeta
 
 const entries = Object.values(CalendarType).map((type) => ({
   type,

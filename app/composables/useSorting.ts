@@ -1,6 +1,6 @@
 import type { SortingState, Updater } from '@tanstack/vue-table'
 
-export function useSorting(prefix?: string) {
+export function useSorting() {
   const sorting = ref<SortingState>([])
 
   const sortingParams = computed(() => {

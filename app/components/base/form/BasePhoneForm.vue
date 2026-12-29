@@ -36,7 +36,7 @@ const europeanCountries = [
   'xk', 'lv', 'li', 'lt', 'lu', 'mt', 'md', 'mc', 'me', 'nl',
   'mk', 'no', 'pl', 'pt', 'ro', 'ru', 'sm', 'rs', 'sk', 'si',
   'es', 'se', 'ch', 'ua', 'gb', 'va',
-]
+] as const
 </script>
 
 <template>
@@ -51,7 +51,7 @@ const europeanCountries = [
     <IntlTelInput
       :initial-value="currentValue"
       :input-props="{ id: name, name, placeholder: '000 000 000' }"
-      :only-countries="europeanCountries"
+      :only-countries="[...europeanCountries]"
       :country-order="['pl', 'de']"
       initial-country="pl"
       class="w-full"

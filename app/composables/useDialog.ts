@@ -5,9 +5,9 @@ const activeComponent = shallowRef<Component | null>(null)
 const activeProps = shallowRef<Record<string, unknown> | null>(null)
 
 export function useDialog() {
-  function open(component: Component, props?: any) {
+  function open(component: Component, props?: Record<string, unknown>) {
+    activeProps.value = props ?? null
     activeComponent.value = component
-    activeProps.value = props
   }
 
   function close() {

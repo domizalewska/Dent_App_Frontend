@@ -4,7 +4,7 @@ import Pusher from 'pusher-js'
 export default defineNuxtPlugin(() => {
   const config = useRuntimeConfig()
 
-  window.Pusher = Pusher
+  ;(window as unknown as { Pusher: typeof Pusher }).Pusher = Pusher
 
   const port = Number(config.public.reverbPort)
   const tls = config.public.reverbScheme === 'https'

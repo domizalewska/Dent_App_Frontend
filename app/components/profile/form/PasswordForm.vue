@@ -24,7 +24,8 @@ const formSchema = toTypedSchema(
     }),
 )
 
-async function onSubmit(values: PasswordPayload) {
+async function onSubmit(formValues: Record<string, unknown>) {
+  const values = formValues as PasswordPayload
   try {
     await $api(UsersEndpoints.USER_EDIT_PASSWORD, {
       method: 'PATCH',

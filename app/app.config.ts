@@ -4,11 +4,6 @@ export default defineAppConfig({
     description: 'Frontend aplikacji dentystycznej',
   },
 
-  ui: {
-    radius: 'md',
-    theme: 'light',
-  },
-
   layout: {
     default: 'default',
   },

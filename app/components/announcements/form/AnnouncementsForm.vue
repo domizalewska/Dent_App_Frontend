@@ -30,7 +30,8 @@ const initialFormValues = {
   content: props.initialValues?.content ?? '',
 }
 
-function onSubmit(values: { title: string; content: string }) {
+function onSubmit(formValues: Record<string, unknown>) {
+  const values = formValues as { title: string; content: string }
   emit('submit', { ...values, published_at: formatDateToString(new Date(), 'yyyy-MM-dd') })
 }
 </script>

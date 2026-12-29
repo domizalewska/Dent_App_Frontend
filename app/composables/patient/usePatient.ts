@@ -1,15 +1,19 @@
 import { toast } from 'vue-sonner'
 import { refreshNuxtData } from 'nuxt/app'
 import { toastErrorStyle, toastSuccessStyle } from '~/utils/toast'
-import { PatientsEndpoints } from '~/features/patients'
-import type { PatientType } from '~/types'
-import { patientsKey, patientDetailKey, patientStatisticsKey } from '~/features/patients'
+import {
+  PatientsEndpoints,
+  patientsKey,
+  patientDetailKey,
+  patientStatisticsKey,
+} from '~/features/patients'
+import type { PatientPayload } from '~/types'
 
 export const usePatient = () => {
   const { $api } = useNuxtApp()
   const api = $api as typeof $fetch
 
-  async function addRecord(payload: PatientType) {
+  async function addRecord(payload: PatientPayload) {
     return toast.promise(
       api(PatientsEndpoints.BASE, {
         method: 'POST',
@@ -22,7 +26,7 @@ export const usePatient = () => {
     )
   }
 
-  async function editRecord(uuid: string, payload: Partial<PatientType>) {
+  async function editRecord(uuid: string, payload: Partial<PatientPayload>) {
     return toast.promise(
       api(PatientsEndpoints.DETAILS(uuid), {
         method: 'PUT',

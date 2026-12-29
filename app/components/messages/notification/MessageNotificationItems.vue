@@ -16,16 +16,17 @@ function isPrivate(group: MessageGroupType) {
   return group.users.length <= 2
 }
 
-function getOtherUser(group: MessageGroupType) {
-  return group.users.find((u) => u.uuid !== currentUser.value?.uuid) ?? group.users[0]
-}
+const otherUser = computed(() => {
+  const users = props.group.users
+  return users.find((u) => u.uuid !== currentUser.value?.uuid) ?? users[0]
+})
 </script>
 
 <template>
   <div class="bg-background">
     <MessagePrivateItem
-      v-if="isPrivate(props.group)"
-      :user="getOtherUser(props.group)"
+      v-if="isPrivate(props.group) && otherUser"
+      :user="otherUser"
       :unread-count="props.group.unread_count"
       :last-message="props.group.last_message"
       @select="emit('select', props.group)"

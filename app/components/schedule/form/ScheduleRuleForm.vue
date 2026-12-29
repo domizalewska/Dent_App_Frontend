@@ -38,7 +38,8 @@ const initialValues: ScheduleRulePayload = {
   end_time: '16:00',
 }
 
-async function addScheduleRule(values: ScheduleRulePayload) {
+async function addScheduleRule(formValues: Record<string, unknown>) {
+  const values = formValues as ScheduleRulePayload
   await addRule(values)
 }
 

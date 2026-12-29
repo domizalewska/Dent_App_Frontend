@@ -78,7 +78,10 @@ function setYear(year: string) {
 
     <div class="mx-1 h-6 w-px bg-border" />
 
-    <Select :model-value="String(period.year)" @update:model-value="(value) => setYear(String(value))">
+    <Select
+      :model-value="String(period.year)"
+      @update:model-value="(value) => setYear(String(value))"
+    >
       <SelectTrigger class="h-[34px] w-[84px]">
         <SelectValue />
       </SelectTrigger>

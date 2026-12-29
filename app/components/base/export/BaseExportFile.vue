@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 async function exportFile(extension: ExportType) {
   const download = async () => {
-    const response = await $api(props.endpoint, {
+    const response = await $api<Blob>(props.endpoint, {
       method: 'GET',
       responseType: 'blob',
       params: {

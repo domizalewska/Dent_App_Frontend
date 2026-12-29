@@ -16,6 +16,6 @@ const statusClass = {
 <template>
   <span
     class="block rounded-full ring-2 ring-background size-2.5"
-    :class="statusClass[user.status]"
+    :class="user.status ? statusClass[user.status] : ''"
   />
 </template>

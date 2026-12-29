@@ -33,7 +33,8 @@ const initialValues = {
   password: '',
 }
 
-const onSubmit = async (values: LoginPayload) => {
+const onSubmit = async (formValues: Record<string, unknown>) => {
+  const values = formValues as LoginPayload
   serverError.value = ''
   try {
     await loginUser(values)

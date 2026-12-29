@@ -47,8 +47,8 @@ const timeModel = computed<TimeModel | null>(() => {
   const parts = fieldValue.value.split(':')
   if (parts.length < 2) return null
   return {
-    hours: parseInt(parts[0]) || 0,
-    minutes: parseInt(parts[1]) || 0,
+    hours: parseInt(parts[0] ?? '') || 0,
+    minutes: parseInt(parts[1] ?? '') || 0,
     seconds: parts[2] ? parseInt(parts[2]) || 0 : 0,
     milliseconds: 0,
   }

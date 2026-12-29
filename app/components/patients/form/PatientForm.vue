@@ -56,7 +56,8 @@ const initialValues = {
   notes: props.patient.notes ?? '',
 }
 
-function onSubmit(values: PatientPayload) {
+function onSubmit(formValues: Record<string, unknown>) {
+  const values = formValues as PatientPayload
   const payload: PatientPayload = {
     ...values,
   }

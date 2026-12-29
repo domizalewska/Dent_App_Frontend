@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { Form } from 'vee-validate'
 import type { JobPosition } from '~/types/job-position/job-position.type'
 
-const props = defineProps<{
+defineProps<{
   initialValues?: JobPosition
 }>()
 
@@ -19,7 +19,8 @@ const formSchema = toTypedSchema(
   }),
 )
 
-function onSubmit(values: JobPosition) {
+function onSubmit(formValues: Record<string, unknown>) {
+  const values = formValues as JobPosition
   emit('submit', values)
 }
 </script>

@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import PatientForm from '~/components/patients/form/PatientForm.vue'
-import type { PatientType } from '~/types'
+import type { Patient, PatientPayload } from '~/types'
 
 interface Props {
-  patient: PatientType
+  patient: Patient
 }
 
 const props = defineProps<Props>()
 
 const { editRecord } = usePatient()
 
-async function onSubmit(values: PatientType) {
+async function onSubmit(values: PatientPayload) {
   await editRecord(props.patient.uuid, values)
 }
 </script>
@@ -22,7 +22,7 @@ async function onSubmit(values: PatientType) {
       </CardTitle>
     </CardHeader>
     <CardContent class="px-6 pt-3">
-      <PatientForm :initial-values="patient" @submit="onSubmit" />
+      <PatientForm :patient="patient" @submit="onSubmit" />
     </CardContent>
   </Card>
 </template>

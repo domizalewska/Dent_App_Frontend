@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="T">
 import { computed, ref, toRefs } from 'vue'
 import { useField } from 'vee-validate'
+import type { AcceptableValue } from 'reka-ui'
 import { usePaginatedAPI } from '~/composables/useAPI'
 import { usePagination } from '~/composables/usePagination'
 import type { PaginatedResponse, PaginatedResult } from '~/types'
@@ -19,12 +20,12 @@ interface Props<T> {
   optionValue?: string | ((option: T) => string)
   optionLabel?: string | ((option: T) => string)
   optionDisabled?: string | ((option: T) => boolean)
-  modelValue?: any
+  modelValue?: unknown
   assignValue?: boolean
   immediateFetch?: boolean
   withPagination?: boolean
   dataKey?: string
-  additionalParams?: any
+  additionalParams?: Record<string, unknown>
   rules?: string
 }
 
@@ -50,7 +51,7 @@ const props = withDefaults(defineProps<Props<T>>(), {
 
 const { rules } = toRefs(props)
 
-const { value, errorMessage, handleChange } = useField(props.name, rules, {
+const { value, errorMessage, handleChange } = useField<AcceptableValue | undefined>(props.name, rules, {
   syncVModel: true,
   validateOnValueUpdate: true,
   keepValueOnUnmount: true,
@@ -69,7 +70,7 @@ const { status, execute } = usePaginatedAPI<T[]>(resolvedApiUrl.value, {
   key: props.apiKey,
   immediate: props.immediateFetch,
   params: props.withPagination ? paramsData : params,
-  onResponse: ({ response }: { response: unknown }) => {
+  onResponse: ({ response }: { response: { _data?: unknown } }) => {
     if (!props.withPagination) {
       serverData.value = response?._data as T[]
       return
@@ -109,13 +110,13 @@ function resolveOption(
   resolver: string | ((option: T) => string) | undefined
 ): string {
   if (typeof resolver === 'function') return resolver(option)
-  if (typeof resolver === 'string') return String((option as any)[resolver])
+  if (typeof resolver === 'string') return String((option as Record<string, unknown>)[resolver])
   return String(option)
 }
 
 function isOptionDisabled(option: T): boolean {
   if (typeof props.optionDisabled === 'function') return props.optionDisabled(option)
-  if (typeof props.optionDisabled === 'string') return !!(option as any)[props.optionDisabled]
+  if (typeof props.optionDisabled === 'string') return !!(option as Record<string, unknown>)[props.optionDisabled]
   return false
 }
 
@@ -138,7 +139,7 @@ const mergedOptions = computed(() => {
   const findOption = options.find(
     (option) => JSON.stringify(option) === JSON.stringify(props.modelValue)
   )
-  if (!findOption) options.unshift(props.modelValue)
+  if (!findOption) options.unshift(props.modelValue as T)
   if (props.additionalOptions) options = [...props.additionalOptions, ...options]
   return options
 })
