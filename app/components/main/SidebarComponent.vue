@@ -35,14 +35,16 @@ import {
   UserRoundSearch,
   Users,
   UsersRound,
+  type LucideIcon,
 } from 'lucide-vue-next'
 import NavMain from './NavMain.vue'
 
 const props = defineProps<SidebarProps>()
 
 const { open } = useSidebar()
+const { can } = usePermissions()
 
-const data = {
+const data: { navMain: { title: string; url: string; icon: LucideIcon; permission?: string }[] } = {
   navMain: [
     {
       title: 'Pulpit',
@@ -52,110 +54,135 @@ const data = {
     {
       title: 'Ogłoszenia',
       url: '/announcements',
+      permission: 'announcement.view',
       icon: Megaphone,
     },
     {
       title: 'Pracownicy',
       url: '/users',
+      permission: 'user.view',
       icon: Users,
     },
     {
       title: 'Pacjenci',
       url: '/patients',
+      permission: 'patient.view',
       icon: UserRoundSearch,
     },
     {
       title: 'Mój grafik',
       url: '/schedule',
+      permission: 'own-schedule.view',
       icon: CalendarCheck,
     },
     {
       title: 'Grafik pracowników',
       url: '/employee-schedule',
+      permission: 'employee-schedule.view',
       icon: CalendarRange,
     },
     {
       title: 'Grafik wizyt',
       url: '/schedule-room',
+      permission: 'calendar.view',
       icon: CalendarDays,
     },
     {
       title: 'Grafik lekarzy',
       url: '/schedule-doctors',
+      permission: 'calendar.view',
       icon: CalendarClock,
     },
     {
       title: 'Gabinety',
       url: '/rooms',
+      permission: 'room.view',
       icon: DoorOpen,
     },
     {
       title: 'Recepty',
       url: '/prescriptions',
+      permission: 'prescription.view',
       icon: ScrollText,
     },
     {
       title: 'Stanowiska',
       url: '/job-positions',
+      permission: 'jobPosition.view',
       icon: Briefcase,
     },
     {
       title: 'Statystyki pracowników',
       url: '/statistics',
+      permission: 'statistics.view',
       icon: ChartColumnBig,
     },
     {
       title: 'Statystyki GUS',
       url: '/statistics/gus',
+      permission: 'statistics.view',
       icon: ChartPie,
     },
     {
       title: 'Usługi',
       url: '/treatments',
+      permission: 'dentalExamination.view',
       icon: ClipboardList,
     },
     {
       title: 'Materiały',
       url: '/materials',
+      permission: 'material.view',
       icon: Boxes,
     },
     {
       title: 'Leki',
       url: '/medicines',
+      permission: 'medicine.view',
       icon: Pill,
     },
     {
       title: 'Działy',
       url: '/departments',
+      permission: 'department.view',
       icon: Building,
     },
     {
       title: 'Role',
       url: '/roles',
+      permission: 'role.view',
       icon: ShieldCheck,
     },
     {
       title: 'Grupy uprawnień',
       url: '/permission-groups',
+      permission: 'permission-group.view',
       icon: KeyRound,
     },
     {
       title: 'Uprawnienia',
       url: '/permissions',
+      permission: 'permission.view',
       icon: LockKeyhole,
     },
     {
       title: 'Grupy użytkowników',
       url: '/user-groups',
+      permission: 'user-group.view',
       icon: UsersRound,
     },
     {
       title: 'Firmy',
       url: '/companies',
+      permission: 'company.view',
       icon: Building2,
     },
   ],
 }
+
+const navItems = computed(() =>
+  data.navMain.filter((item) => !item.permission || can(item.permission)),
+)
 </script>
 
 <template>
@@ -180,7 +207,7 @@ const data = {
       </SidebarMenu>
     </SidebarHeader>
     <SidebarContent>
-      <NavMain :items="data.navMain" />
+      <NavMain :items="navItems" />
     </SidebarContent>
     <SidebarFooter>
       <SidebarMenu>
