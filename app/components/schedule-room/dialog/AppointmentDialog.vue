@@ -6,6 +6,7 @@ import AddAppointmentForm from '~/components/schedule-room/form/AddAppointmentFo
 import { toDateOnly } from '~/utils/calendarEntry'
 import BaseHistoryButton from '~/components/base/history/BaseHistoryButton.vue'
 import BaseFilesSection from '~/components/base/file/BaseFilesSection.vue'
+import VisitInvoiceButton from '~/components/invoices/button/VisitInvoiceButton.vue'
 import { AppointmentsEndpoints } from '~/features/appointments'
 
 interface Props {
@@ -45,6 +46,7 @@ async function onDelete() {
         <DialogTitle>{{ isEdit ? 'Edytuj wizytę' : 'Dodaj wizytę' }}</DialogTitle>
         <div v-if="appointment" class="mr-6 flex gap-2">
           <BaseHistoryButton :endpoint="AppointmentsEndpoints.HISTORY(appointment.uuid)" />
+          <VisitInvoiceButton :calendar-uuid="appointment.uuid" />
           <Button variant="outline" size="icon" class="rounded-full" @click="showConfirm = true">
             <Trash2 class="size-4" />
           </Button>

@@ -2,7 +2,10 @@
 import DataTable from '~/components/ui/data-table/data-table.vue'
 import BaseTableSkeleton from '~/components/base/skeleton/table/BaseTableSkeleton.vue'
 import type { VisitType } from '~/types'
+import { h } from 'vue'
+import type { ColumnDef } from '@tanstack/vue-table'
 import { patientAppointmentsColumns, PatientsEndpoints } from '~/features/patients'
+import VisitInvoiceButton from '~/components/invoices/button/VisitInvoiceButton.vue'
 
 interface Props {
   patientUuid: string
@@ -19,6 +22,22 @@ const { data, pending, error } = usePaginatedAPI<VisitType>(
   () => PatientsEndpoints.VISITS(props.patientUuid),
   { query: paramsData },
 )
+
+const columns: ColumnDef<VisitType>[] = [
+  ...patientAppointmentsColumns,
+  {
+    accessorKey: 'action',
+    header: () => h('div'),
+    cell: ({ row }) =>
+      h('div', { class: 'flex justify-end' }, [
+        h(VisitInvoiceButton, {
+          calendarUuid: row.original.uuid,
+          patientUuid: props.patientUuid,
+          compact: true,
+        }),
+      ]),
+  },
+]
 </script>
 
 <template>
@@ -33,7 +52,7 @@ const { data, pending, error } = usePaginatedAPI<VisitType>(
       <template v-else>
         <DataTable
           v-if="data?.data?.length"
-          :columns="patientAppointmentsColumns"
+          :columns="columns"
           :data="data.data"
           :total-items="data.pagination.total"
           :current-page="data.pagination.current_page"

@@ -29,6 +29,7 @@ import {
   Pill,
   DoorOpen,
   ScrollText,
+  ReceiptText,
   Settings2,
   ShieldCheck,
   Stethoscope,
@@ -104,6 +105,12 @@ const data: { navMain: { title: string; url: string; icon: LucideIcon; permissio
       url: '/prescriptions',
       permission: 'prescription.view',
       icon: ScrollText,
+    },
+    {
+      title: 'Faktury',
+      url: '/invoices',
+      permission: 'invoice.view',
+      icon: ReceiptText,
     },
     {
       title: 'Stanowiska',
