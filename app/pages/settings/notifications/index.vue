@@ -94,9 +94,10 @@ async function onChannelChange(channelId: string, typeId: string, enabled: boole
                     class="flex items-center justify-center w-10"
                   >
                     <Switch
-                      :checked="channel.enabled"
-                      @update:checked="
-                        (val) => onChannelChange(channel.channel_id, notification.type_id, val)
+                      :model-value="channel.enabled"
+                      @update:model-value="
+                        (val: boolean) =>
+                          onChannelChange(channel.channel_id, notification.type_id, val)
                       "
                     />
                   </div>

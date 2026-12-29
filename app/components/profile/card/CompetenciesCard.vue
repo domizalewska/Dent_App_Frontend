@@ -42,10 +42,13 @@ function removeTreatment(uuid: string) {
   selectedCompetencies.value = selectedCompetencies.value.filter((s) => s.uuid !== uuid)
 }
 
-const { editCompetencies } = useProfile(props.user.uuid)
+const { editCompetencies } = useProfile()
 
 async function saveChanges() {
-  await editCompetencies(selectedCompetencies.value.map((s) => s.uuid))
+  await editCompetencies(
+    props.user.uuid,
+    selectedCompetencies.value.map((s) => s.uuid),
+  )
 }
 </script>
 

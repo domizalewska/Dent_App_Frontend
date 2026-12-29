@@ -11,10 +11,11 @@ import {
   CardHeader,
   CardTitle,
 } from '~/components/ui/card'
-import { useAPI } from '~/composables/useAPI'
 import { UsersEndpoints } from '~/features/users'
 
 const router = useRouter()
+const { $api } = useNuxtApp()
+const api = $api as typeof $fetch
 
 const formSchema = toTypedSchema(
   z.object({
@@ -26,12 +27,16 @@ const initialValues = {
   email: '',
 }
 
-async function onSubmit(values: FormData) {
-  await useAPI(`${UsersEndpoints.BASE}/forgot-password`, {
-    method: 'POST',
-    body: values,
-  })
-  await router.push('forgot-password/detail')
+async function onSubmit(values: Record<string, unknown>) {
+  try {
+    await api(`${UsersEndpoints.BASE}/forgot-password`, {
+      method: 'POST',
+      body: values,
+    })
+  } catch {
+    return
+  }
+  await router.push('/forgot-password/details')
 }
 </script>
 
