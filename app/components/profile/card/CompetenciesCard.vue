@@ -14,11 +14,9 @@ const props = withDefaults(defineProps<Props>(), {
   readonly: false,
 })
 
-const { data: availableTreatments, status: treatmentsStatus } = usePaginatedAPI<TreatmentType>(
+const { data: availableTreatments, status: treatmentsStatus } = useAPI<TreatmentType[]>(
   TreatmentsEndpoints.LIST_SELECT,
-  {
-    key: treatmentsSelectKey,
-  },
+  { key: treatmentsSelectKey },
 )
 const isTreatmentsLoading = computed(() => treatmentsStatus.value === 'pending')
 
@@ -27,7 +25,7 @@ const selectedCompetencies = ref<TreatmentType[]>(props.user.competencies ?? [])
 const search = ref('')
 
 const filteredAvailableTreatments = computed(() => {
-  const treatments = availableTreatments.value?.data ?? []
+  const treatments = availableTreatments.value ?? []
   const selectedUuids = new Set(selectedCompetencies.value.map((s) => s.uuid))
   return treatments
     .filter((s) => !selectedUuids.has(s.uuid))

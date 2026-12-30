@@ -2,6 +2,7 @@
 import type { User } from '~/types'
 import ProfileBackgroundPicture from '~/components/profile/header/ProfileBackgroundPicture.vue'
 import UserJobsCard from '~/components/users/jobs/UserJobsCard.vue'
+import CompetenciesCard from '~/components/profile/card/CompetenciesCard.vue'
 
 interface Props {
   user: User
@@ -9,12 +10,16 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const { can } = usePermissions()
 
 const tabs = computed(() => [
   { name: 'Dane podstawowe', value: 'info' },
-  ...(props.showJobs ? [{ name: 'Umowy', value: 'jobs' }] : []),
-  // { name: 'Kompetencje', value: 'competencies' },
-  // { name: 'Archiwum wizyt', value: 'visits' },
+  ...(props.showJobs
+    ? [
+        { name: 'Umowy', value: 'jobs' },
+        { name: 'Kompetencje', value: 'competencies' },
+      ]
+    : []),
   { name: 'Grafik', value: 'schedule' },
   { name: 'Hasło', value: 'password' },
 ])
@@ -39,9 +44,9 @@ const tabs = computed(() => [
     <TabsContent value="info">
       <ProfileCard :user="user" />
     </TabsContent>
-    <!--    <TabsContent value="competencies">-->
-    <!--      <CompetenciesCard :user="user" />-->
-    <!--    </TabsContent>-->
+    <TabsContent v-if="showJobs" value="competencies">
+      <CompetenciesCard :user="user" :readonly="!can('user.edit')" />
+    </TabsContent>
     <TabsContent v-if="showJobs" value="jobs">
       <UserJobsCard :user-uuid="user.uuid" />
     </TabsContent>

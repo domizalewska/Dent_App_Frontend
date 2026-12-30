@@ -23,10 +23,11 @@ export const useProfile = () => {
   async function editCompetencies(uuid: string, competencies: string[]) {
     const { $api } = useNuxtApp()
     const api = $api as typeof $fetch
-    await api(UsersEndpoints.DETAILS(uuid), {
+    const saved = await api(UsersEndpoints.COMPETENCIES(uuid), {
       method: 'PUT',
       body: { competencies },
-    })
+    }).catch(() => null)
+    if (!saved) return
     toast('Sukces!', {
       description: 'Kompetencje zostały zaktualizowane',
       style: toastSuccessStyle,
