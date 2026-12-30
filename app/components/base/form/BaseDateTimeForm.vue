@@ -16,6 +16,9 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  label: undefined,
+  placeholder: undefined,
+  rules: undefined,
   size: 'default',
 })
 const { rules, label: labelRef } = toRefs(props)

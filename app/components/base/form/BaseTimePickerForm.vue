@@ -27,6 +27,10 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  label: undefined,
+  placeholder: undefined,
+  modelValue: undefined,
+  rules: undefined,
   enableMinutes: true,
   enableSeconds: false,
   range: false,

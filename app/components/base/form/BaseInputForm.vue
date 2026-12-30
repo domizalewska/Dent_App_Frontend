@@ -17,6 +17,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   type: 'text',
   size: 'default',
+  mask: undefined,
 })
 
 const { value, errorMessage } = useField<string>(() => props.name)

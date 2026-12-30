@@ -12,6 +12,8 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   placeholder: 'Wybierz...',
+  optionAvatar: undefined,
+  label: undefined,
 })
 
 const model = defineModel<string[]>({ default: () => [] })

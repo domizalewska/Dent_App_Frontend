@@ -28,9 +28,9 @@ const otherUser = computed(
       </template>
       <div v-else class="flex items-center">
         <BaseUserAvatar
-          v-for="(user, index) in group?.users.slice(0, 3)"
-          :key="user.uuid"
-          :user="user"
+          v-for="(member, index) in group?.users.slice(0, 3)"
+          :key="member.uuid"
+          :user="member"
           size="size-7"
           class="ring-1 ring-background ring-offset-0"
           :class="index > 0 ? '-ml-2' : ''"

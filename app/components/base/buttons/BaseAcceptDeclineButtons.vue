@@ -13,6 +13,7 @@ withDefaults(defineProps<Props>(), {
   confirmTitle: 'Zapisz',
   cancelTitle: 'Anuluj',
   confirmType: 'button',
+  confirmForm: undefined,
 })
 
 const emit = defineEmits(['cancel', 'accept'])
