@@ -11,6 +11,7 @@ import { allReceiptsColumns, ReceiptEndpoints, receiptsAllKey } from '~/features
 
 definePageMeta({ layout: 'dashboard' })
 
+const { can } = usePermissions()
 const { set } = useBreadcrumbs()
 const { setHeader, resetHeader } = useHeader()
 
@@ -39,7 +40,7 @@ const showDialog = ref(false)
           <BaseTableSearch :model-value="globalSearch ?? undefined" @search="setSearch" />
         </template>
         <template #right>
-          <Button @click="showDialog = true">
+          <Button v-if="can('prescription.edit')" @click="showDialog = true">
             <FilePlus class="size-4" />
             Wystaw receptę
           </Button>

@@ -20,6 +20,7 @@ const optionalTime = z
   .optional()
 
 export const employeeScheduleConfig: CrudConfig<CalendarEntry> = {
+  permission: 'employee-schedule',
   title: 'Grafik pracowników',
   singular: 'wpis grafiku',
   link: '/employee-schedule',

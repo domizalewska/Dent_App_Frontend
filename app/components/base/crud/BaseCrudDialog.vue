@@ -28,6 +28,8 @@ const emit = defineEmits<{ close: [] }>()
 const { $api } = useNuxtApp()
 const api = $api as typeof $fetch
 
+const { can } = usePermissions()
+const canEdit = computed(() => can(`${props.config.permission}.edit`))
 const isEdit = computed(() => !!props.record)
 const showConfirm = ref(false)
 const isSaving = ref(false)
@@ -135,7 +137,7 @@ async function onDelete() {
     <DialogContent class="max-h-[90vh] flex flex-col overflow-hidden p-0">
       <DialogHeader class="flex flex-row items-center justify-between border-b px-4 py-3">
         <DialogTitle>
-          {{ isEdit ? `Edytuj: ${config.singular}` : `Dodaj: ${config.singular}` }}
+          {{ !canEdit ? config.singular : isEdit ? `Edytuj: ${config.singular}` : `Dodaj: ${config.singular}` }}
         </DialogTitle>
         <div v-if="record" class="mr-6 flex gap-2">
           <BaseHistoryButton
@@ -143,6 +145,7 @@ async function onDelete() {
             :endpoint="config.endpoints.HISTORY(record.uuid)"
           />
           <Button
+            v-if="canEdit"
             type="button"
             variant="outline"
             size="icon"
@@ -155,7 +158,10 @@ async function onDelete() {
       </DialogHeader>
 
       <form class="flex min-h-0 flex-1 flex-col" @submit="onSubmit">
-        <div class="grid flex-1 grid-cols-2 gap-4 overflow-y-auto px-4 py-4">
+        <fieldset
+          :disabled="!canEdit"
+          class="grid flex-1 grid-cols-2 gap-4 overflow-y-auto px-4 py-4"
+        >
           <div
             v-for="field in config.fields"
             :key="field.name"
@@ -202,11 +208,17 @@ async function onDelete() {
             :download-url="(fileUuid) => config.files!.download(record!.uuid, fileUuid)"
             :delete-url="(fileUuid) => config.files!.delete(record!.uuid, fileUuid)"
           />
-        </div>
+        </fieldset>
 
         <div class="flex items-center justify-end gap-3 border-t px-4 py-3">
           <Button variant="ghost" size="sm" type="button" @click="emit('close')">Anuluj</Button>
-          <Button size="sm" type="submit" class="min-w-[140px]" :disabled="isSaving">
+          <Button
+            v-if="canEdit"
+            size="sm"
+            type="submit"
+            class="min-w-[140px]"
+            :disabled="isSaving"
+          >
             Zapisz
           </Button>
         </div>

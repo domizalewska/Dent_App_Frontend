@@ -12,6 +12,7 @@ export const DepartmentsEndpoints = {
 export const departmentsKey = 'departments'
 
 export const departmentsConfig: CrudConfig<Department> = {
+  permission: 'department',
   title: 'Działy',
   singular: 'dział',
   link: '/departments',

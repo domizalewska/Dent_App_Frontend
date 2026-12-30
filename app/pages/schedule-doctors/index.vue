@@ -33,6 +33,7 @@ import { dateRangeQuery, entryEnd, entryStart, personName } from '~/utils/calend
 
 definePageMeta({ layout: 'dashboard', ssr: false })
 
+const { can } = usePermissions()
 const { set } = useBreadcrumbs()
 set([{ name: 'Grafik lekarzy', link: '/schedule-doctors' }])
 
@@ -292,7 +293,7 @@ const calendarOptions = computed<CalendarOptions>(() => ({
             <Input v-model="customTo" type="date" class="h-8 w-40" aria-label="Do" />
           </template>
         </div>
-        <Button @click="openAddDialog">
+        <Button v-if="can('calendar.edit')" @click="openAddDialog">
           <Icon icon="lucide:plus" class="size-4" />
           Dodaj wizytę
         </Button>

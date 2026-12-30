@@ -12,6 +12,7 @@ export const companiesKey = 'companies'
 const required = (label: string) => z.string().nonempty(`${label} jest wymagane`)
 
 export const companiesConfig: CrudConfig<Company> = {
+  permission: 'company',
   title: 'Firmy',
   singular: 'firma',
   link: '/companies',

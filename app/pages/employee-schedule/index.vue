@@ -19,6 +19,7 @@ import { dateRangeQuery, personName, toDateOnly, toTimeOnly } from '~/utils/cale
 
 definePageMeta({ layout: 'dashboard', ssr: false })
 
+const { can } = usePermissions()
 const { set } = useBreadcrumbs()
 set([{ name: 'Grafik pracowników', link: '/employee-schedule' }])
 
@@ -179,7 +180,7 @@ const calendarOptions = computed<CalendarOptions>(() => ({
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
-      <Button @click="openNew()">
+      <Button v-if="can('employee-schedule.edit')" @click="openNew()">
         <Icon icon="lucide:plus" class="size-4" />
         Dodaj wpis
       </Button>

@@ -15,6 +15,7 @@ definePageMeta({
   layout: 'dashboard',
 })
 
+const { can } = usePermissions()
 const { set } = useBreadcrumbs()
 const { setHeader, resetHeader } = useHeader()
 set([{ name: 'Stanowiska pracy', link: '/job-positions' }])
@@ -65,7 +66,7 @@ function onEdit(record: JobPosition) {
         <template #right>
           <div class="flex gap-2">
             <BaseTableSearch :model-value="globalSearch ?? undefined" @search="setSearch" />
-            <Button variant="default" @click="addDialogOpen">
+            <Button v-if="can('jobPosition.edit')" variant="default" @click="addDialogOpen">
               <span class="text-sm text-color mt-2 mb-2">
                 {{ 'Dodaj wpis' }}
               </span>

@@ -19,6 +19,7 @@ definePageMeta({
   layout: 'dashboard',
 })
 
+const { can } = usePermissions()
 const {
   globalSearch,
   setSearch,
@@ -72,7 +73,7 @@ async function addOpenDialog() {
               :endpoint="PatientsEndpoints.EXPORT"
               file-name="Tabela pacjentów"
             />
-            <Button @click="addOpenDialog()">
+            <Button v-if="can('patient.edit')" @click="addOpenDialog()">
               <template #default>
                 <span class="text-color font-normal">
                   {{ 'Dodaj wpis' }}

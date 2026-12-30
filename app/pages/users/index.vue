@@ -14,6 +14,7 @@ import UsersDialog from '~/components/users/dialog/UsersDialog.vue'
 
 definePageMeta({ layout: 'dashboard' })
 
+const { can } = usePermissions()
 const isActive = ref(false)
 
 const router = useRouter()
@@ -80,7 +81,7 @@ const { data: usersData, status } = await usePaginatedAPI<User>(UsersEndpoints.B
               :endpoint="UsersEndpoints.EXPORT"
               file-name="Tabela użytkowników"
             />
-            <Button @click="addOpenDialog()">
+            <Button v-if="can('user.edit')" @click="addOpenDialog()">
               <template #default>
                 <span class="text-color font-normal">
                   {{ 'Dodaj pracownika' }}

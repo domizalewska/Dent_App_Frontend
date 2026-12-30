@@ -13,6 +13,7 @@ import TreatmentsDialog from '~/components/treatments/dialog/TreatmentsDialog.vu
 
 definePageMeta({ layout: 'dashboard' })
 
+const { can } = usePermissions()
 const { set } = useBreadcrumbs()
 const { setHeader, resetHeader } = useHeader()
 const { open, close, activeComponent, activeProps } = useDialog()
@@ -69,7 +70,7 @@ setHeader('Usługi')
               :endpoint="TreatmentsEndpoints.EXPORT"
               file-name="Tabela użytkowników"
             />
-            <Button @click="addOpenDialog()">
+            <Button v-if="can('dentalExamination.edit')" @click="addOpenDialog()">
               <template #default>
                 <span class="text-color font-normal">
                   {{ 'Dodaj usługę' }}

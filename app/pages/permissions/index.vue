@@ -15,6 +15,7 @@ import { toastErrorStyle, toastSuccessStyle } from '~/utils/toast'
 
 definePageMeta({ layout: 'dashboard' })
 
+const { can } = usePermissions()
 const { set } = useBreadcrumbs()
 const { setHeader, resetHeader } = useHeader()
 set([{ name: 'Uprawnienia', link: '/permissions' }])
@@ -163,7 +164,12 @@ async function save() {
             </SelectContent>
           </Select>
         </div>
-        <Button class="ml-auto" :disabled="!targetUuid || !dirty || saving" @click="save">
+        <Button
+          v-if="can('permission.edit')"
+          class="ml-auto"
+          :disabled="!targetUuid || !dirty || saving"
+          @click="save"
+        >
           {{ saving ? 'Zapisywanie…' : 'Zapisz uprawnienia' }}
         </Button>
       </div>

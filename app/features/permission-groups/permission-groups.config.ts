@@ -13,6 +13,7 @@ export const PermissionGroupsEndpoints = {
 export const permissionGroupsKey = 'permission-groups'
 
 export const permissionGroupsConfig: CrudConfig<PermissionGroup> = {
+  permission: 'permission-group',
   title: 'Grupy uprawnień',
   singular: 'grupa uprawnień',
   link: '/permission-groups',

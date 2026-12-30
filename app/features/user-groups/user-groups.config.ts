@@ -11,6 +11,7 @@ export const UserGroupsEndpoints = {
 export const userGroupsKey = 'user-groups'
 
 export const userGroupsConfig: CrudConfig<UserGroup> = {
+  permission: 'user-group',
   title: 'Grupy użytkowników',
   singular: 'grupa użytkowników',
   link: '/user-groups',

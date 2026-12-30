@@ -11,6 +11,7 @@ export const RolesEndpoints = {
 export const rolesKey = 'roles'
 
 export const rolesConfig: CrudConfig<Role> = {
+  permission: 'role',
   title: 'Role',
   singular: 'rola',
   link: '/roles',

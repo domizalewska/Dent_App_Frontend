@@ -25,6 +25,7 @@ export const availabilityLabels: Record<MedicineAvailabilityCategory, string> = 
 }
 
 export const medicinesConfig: CrudConfig<Medicine> = {
+  permission: 'medicine',
   title: 'Leki',
   singular: 'lek',
   link: '/medicines',

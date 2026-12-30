@@ -16,6 +16,7 @@ export const MaterialsEndpoints = {
 export const materialsKey = 'materials'
 
 export const materialsConfig: CrudConfig<Material> = {
+  permission: 'material',
   title: 'Materiały',
   singular: 'materiał',
   link: '/materials',

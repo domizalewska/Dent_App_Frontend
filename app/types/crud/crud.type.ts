@@ -41,6 +41,7 @@ export type CrudEndpoints = {
 }
 
 export type CrudConfig<T> = {
+  permission: string
   title: string
   singular: string
   link: string

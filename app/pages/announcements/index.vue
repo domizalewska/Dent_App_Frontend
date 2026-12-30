@@ -13,6 +13,7 @@ import AnnouncementsDialog from '~/components/announcements/dialog/Announcements
 
 definePageMeta({ layout: 'dashboard' })
 
+const { can } = usePermissions()
 const { set } = useBreadcrumbs()
 const { setHeader, resetHeader } = useHeader()
 
@@ -42,7 +43,7 @@ const { data: announcementsData } = await usePaginatedAPI<Announcement>(
       <template #right>
         <div class="flex gap-2">
           <BaseTableSearch :model-value="globalSearch ?? undefined" @search="setSearch" />
-          <Button @click="addOpenDialog">
+          <Button v-if="can('announcement.edit')" @click="addOpenDialog">
             <span class="font-normal">Dodaj ogłoszenie</span>
             <Icon icon="lucide:plus" />
           </Button>

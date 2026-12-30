@@ -3,19 +3,23 @@ import { Icon } from '@iconify/vue'
 import DataTable from '~/components/ui/data-table/data-table.vue'
 import BaseTableSearch from '~/components/base/search/BaseTableSearch.vue'
 import BaseCrudDialog from '~/components/base/crud/BaseCrudDialog.vue'
+import { Card } from '~/components/ui/card'
 import type { CrudConfig } from '~/types'
 
 interface Props {
   config: CrudConfig<T>
+  embedded?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { embedded: false })
 
-const { set } = useBreadcrumbs()
-const { setHeader, resetHeader } = useHeader()
-set([{ name: props.config.title, link: props.config.link }])
-resetHeader()
-setHeader(props.config.title)
+if (!props.embedded) {
+  const { set } = useBreadcrumbs()
+  const { setHeader, resetHeader } = useHeader()
+  set([{ name: props.config.title, link: props.config.link }])
+  resetHeader()
+  setHeader(props.config.title)
+}
 
 const { globalSearch, paramsData, setPage, setPerPage, setSort, sortingState, fullFilterList, setSearch } =
   usePagination({
@@ -28,6 +32,9 @@ const { data, status } = await usePaginatedAPI<T>(props.config.endpoints.BASE, {
   query: paramsData,
 })
 
+const { can } = usePermissions()
+const canEdit = computed(() => can(`${props.config.permission}.edit`))
+
 const dialogRecord = ref<T | undefined>()
 const isDialogOpen = ref(false)
 
@@ -38,7 +45,7 @@ function openDialog(record?: T) {
 </script>
 
 <template>
-  <Card class="h-full">
+  <component :is="embedded ? 'div' : Card" :class="embedded ? 'flex h-full min-h-0 flex-col' : 'h-full'">
     <div class="flex flex-col px-4">
       <BaseHeader>
         <template #right>
@@ -51,7 +58,7 @@ function openDialog(record?: T) {
               :endpoint="config.endpoints.EXPORT"
               :file-name="config.title"
             />
-            <Button @click="openDialog()">
+            <Button v-if="canEdit" @click="openDialog()">
               <span class="text-color font-normal">Dodaj</span>
               <Icon icon="lucide:plus" />
             </Button>
@@ -86,5 +93,5 @@ function openDialog(record?: T) {
         <template #empty>Brak danych</template>
       </DataTable>
     </div>
-  </Card>
+  </component>
 </template>

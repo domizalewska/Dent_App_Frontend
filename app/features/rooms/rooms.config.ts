@@ -5,6 +5,7 @@ import { RoomsEndpoints } from './rooms.endpoints'
 import { roomsKey, roomsListKey } from './rooms.key'
 
 export const roomsConfig: CrudConfig<Room> = {
+  permission: 'room',
   title: 'Gabinety',
   singular: 'gabinet',
   link: '/rooms',

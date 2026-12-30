@@ -21,6 +21,7 @@ definePageMeta({
   layout: 'dashboard',
 })
 
+const { can } = usePermissions()
 const { set } = useBreadcrumbs()
 set([{ name: 'Grafik wizyt', link: '/schedule-room' }])
 
@@ -97,7 +98,7 @@ function openEditDialog(uuid: string) {
         </div>
       </div>
 
-      <Button @click="openAddDialog">
+      <Button v-if="can('calendar.edit')" @click="openAddDialog">
         <Icon icon="lucide:plus" class="size-4" />
         Dodaj wizytę
       </Button>
