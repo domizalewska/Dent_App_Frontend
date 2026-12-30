@@ -4,8 +4,9 @@ import { useFieldArray, useForm } from 'vee-validate'
 import { z } from 'zod'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import {
-  type Company,
+  type InvoiceClient,
   InvoiceBuyerType,
+  InvoiceClientType,
   type InvoiceOptions,
   type InvoicePayload,
   type VatRateValue,
@@ -14,12 +15,15 @@ import BaseDateTimeForm from '~/components/base/form/BaseDateTimeForm.vue'
 import BaseInputForm from '~/components/base/form/BaseInputForm.vue'
 import BaseSelectForm from '~/components/base/form/BaseSelectForm.vue'
 import BaseTextareaForm from '~/components/base/form/BaseTextareaForm.vue'
-import { CompaniesEndpoints } from '~/features/companies'
+import { InvoiceClientsEndpoints } from '~/features/invoices'
+import { usePaginatedAPI } from '~/composables/useAPI'
+import { nipSchema } from '~/utils/nip'
 import { formatGrosze, groszeToPln, plnToGrosze } from '~/utils/money'
 
 const props = defineProps<{
   initialValues: InvoicePayload
   options: InvoiceOptions
+  baseGross?: number
 }>()
 
 const emit = defineEmits<{
@@ -35,20 +39,13 @@ const buyerTypeOptions = [
   { value: InvoiceBuyerType.COMPANY, label: 'Firma (z NIP)' },
 ]
 
-const nipSchema = z
-  .string()
-  .regex(/^\d{10}$/, 'NIP to 10 cyfr bez kresek')
-  .refine((nip) => {
-    const weights = [6, 5, 7, 2, 3, 4, 5, 6, 7]
-    const sum = weights.reduce((acc, weight, i) => acc + weight * Number(nip[i]), 0)
-    return sum % 11 !== 10 && sum % 11 === Number(nip[9])
-  }, 'Nieprawidłowy NIP (suma kontrolna)')
+const isCorrection = !!props.initialValues.corrected_invoice_uuid
+const minQuantity = isCorrection ? 0 : 1
 
 const schema = z
   .object({
-    company_uuid: z
-      .string({ required_error: 'Wybierz firmę sprzedawcy' })
-      .nonempty('Wybierz firmę sprzedawcy'),
+    client_uuid: z.string().optional().nullable(),
+    correction_reason: z.string().max(256, 'Maksymalnie 256 znaków').optional().nullable(),
     buyer_type: z.nativeEnum(InvoiceBuyerType),
     buyer_name: z.string({ required_error: 'Podaj nabywcę' }).nonempty('Podaj nabywcę'),
     buyer_nip: z.string().optional().nullable(),
@@ -80,17 +77,27 @@ const schema = z
           quantity: z.coerce
             .number({ invalid_type_error: 'Ilość musi być liczbą' })
             .int('Ilość musi być liczbą całkowitą')
-            .min(1, 'Ilość musi być większa od 0'),
+            .min(
+              minQuantity,
+              isCorrection ? 'Ilość nie może być ujemna' : 'Ilość musi być większa od 0',
+            ),
           price: z.coerce
             .number({ invalid_type_error: 'Cena musi być liczbą' })
             .min(0, 'Cena nie może być ujemna'),
           vat_rate: z.enum(['zw', '5', '8', '23']),
         }),
       )
-      .min(1, 'Dodaj co najmniej jedną pozycję'),
+      .min(minQuantity, 'Dodaj co najmniej jedną pozycję'),
   })
   .superRefine((values, ctx) => {
-    if (values.buyer_type === InvoiceBuyerType.COMPANY) {
+    if (isCorrection && !values.correction_reason?.trim()) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['correction_reason'],
+        message: 'Podaj przyczynę korekty',
+      })
+    }
+    if (!isCorrection && values.buyer_type === InvoiceBuyerType.COMPANY) {
       const result = nipSchema.safeParse(values.buyer_nip ?? '')
       if (!result.success) {
         ctx.addIssue({
@@ -122,6 +129,8 @@ const { handleSubmit, values, errors, setFieldValue } = useForm<FormValues>({
   validationSchema: toTypedSchema(schema),
   initialValues: {
     ...props.initialValues,
+    client_uuid: props.initialValues.client_uuid ?? null,
+    correction_reason: props.initialValues.correction_reason ?? '',
     vat_exemption_basis: props.initialValues.vat_exemption_basis ?? DEFAULT_EXEMPTION,
     items: props.initialValues.items.map((item) => ({
       dental_examination_uuid: item.dental_examination_uuid ?? null,
@@ -155,6 +164,35 @@ watch(isTransfer, (transfer) => {
   if (!transfer) setFieldValue('payment_due_date', null)
 })
 
+const { data: clients } = usePaginatedAPI<InvoiceClient>(InvoiceClientsEndpoints.BASE, {
+  query: { perPage: 500, sort: 'name,asc' },
+})
+
+const clientOptions = computed(() =>
+  (clients.value?.data ?? []).map((client) => ({
+    value: client.uuid,
+    label: client.nip ? `${client.name} (NIP ${client.nip})` : client.name,
+  })),
+)
+
+watch(
+  () => values.client_uuid,
+  (uuid, previous) => {
+    if (!uuid || uuid === previous || isCorrection) return
+    const client = clients.value?.data.find((entry) => entry.uuid === uuid)
+    if (!client) return
+    const company = client.type === InvoiceClientType.COMPANY || !!client.nip
+    setFieldValue('buyer_type', company ? InvoiceBuyerType.COMPANY : InvoiceBuyerType.PATIENT)
+    setFieldValue('buyer_name', client.name)
+    setFieldValue('buyer_nip', client.nip)
+    setFieldValue('buyer_pesel', null)
+    setFieldValue('buyer_address_line1', client.address_line1)
+    setFieldValue('buyer_address_line2', client.address_line2)
+  },
+)
+
+const difference = computed(() => totals.value.gross - (props.baseGross ?? 0))
+
 const issueAfterSave = ref(false)
 
 const onSubmit = handleSubmit((formValues) => {
@@ -162,7 +200,9 @@ const onSubmit = handleSubmit((formValues) => {
   emit(
     'confirm',
     {
-      company_uuid: formValues.company_uuid,
+      corrected_invoice_uuid: props.initialValues.corrected_invoice_uuid ?? null,
+      correction_reason: isCorrection ? formValues.correction_reason : null,
+      client_uuid: formValues.client_uuid || null,
       calendar_uuid: props.initialValues.calendar_uuid ?? null,
       patient_uuid: props.initialValues.patient_uuid ?? null,
       buyer_type: formValues.buyer_type,
@@ -195,21 +235,35 @@ const onSubmit = handleSubmit((formValues) => {
 <template>
   <form class="flex flex-1 flex-col min-h-0 overflow-hidden" @submit="onSubmit">
     <div class="flex-1 overflow-y-auto min-h-0 px-3 py-4 flex flex-col gap-5">
-      <section class="flex flex-col gap-3">
-        <span class="px-2 text-xs font-semibold uppercase text-muted-foreground">Sprzedawca</span>
-        <BaseSelectForm
-          name="company_uuid"
-          label="Firma"
-          :api-url="CompaniesEndpoints.BASE"
-          option-value="uuid"
-          :option-label="(c: Company) => `${c.name}${c.nip ? ` (NIP ${c.nip})` : ''}`"
-          immediate-fetch
-          with-pagination
+      <section v-if="isCorrection" class="flex flex-col gap-3">
+        <span class="px-2 text-xs font-semibold uppercase text-muted-foreground">Korekta</span>
+        <BaseTextareaForm
+          name="correction_reason"
+          label="Przyczyna korekty"
+          placeholder="Np. rabat udzielony po wystawieniu faktury, błędna cena usługi"
         />
+        <p class="px-2 text-xs text-muted-foreground">
+          Wpisz pozycje w stanie po korekcie. Usługę anulowaną w całości usuń albo ustaw ilość 0.
+          Stan przed korektą zostanie dołączony automatycznie.
+        </p>
+        <div class="rounded-lg border px-3 py-2 text-sm">
+          <div class="text-xs text-muted-foreground">Nabywca (jak na fakturze korygowanej)</div>
+          <div class="font-medium">{{ values.buyer_name }}</div>
+          <div>{{ values.buyer_address_line1 }} {{ values.buyer_address_line2 }}</div>
+          <div v-if="values.buyer_nip">NIP {{ values.buyer_nip }}</div>
+        </div>
       </section>
 
-      <section class="flex flex-col gap-3">
+      <section v-else class="flex flex-col gap-3">
         <span class="px-2 text-xs font-semibold uppercase text-muted-foreground">Nabywca</span>
+        <BaseSelectForm
+          name="client_uuid"
+          label="Klient z listy (opcjonalnie)"
+          placeholder="Wybierz, aby uzupełnić dane nabywcy"
+          :options="clientOptions"
+          option-value="value"
+          option-label="label"
+        />
         <BaseSelectForm
           name="buyer_type"
           label="Rodzaj nabywcy"
@@ -316,7 +370,7 @@ const onSubmit = handleSubmit((formValues) => {
             type="button"
             variant="ghost"
             size="icon"
-            :disabled="fields.length === 1"
+            :disabled="!isCorrection && fields.length === 1"
             aria-label="Usuń pozycję"
             @click="remove(index)"
           >
@@ -339,8 +393,12 @@ const onSubmit = handleSubmit((formValues) => {
           <span class="text-right">{{ formatGrosze(totals.net) }}</span>
           <span class="text-muted-foreground">VAT</span>
           <span class="text-right">{{ formatGrosze(totals.vat) }}</span>
-          <span class="font-semibold">Do zapłaty</span>
+          <span class="font-semibold">{{ isCorrection ? 'Po korekcie' : 'Do zapłaty' }}</span>
           <span class="text-right font-semibold">{{ formatGrosze(totals.gross) }}</span>
+          <template v-if="isCorrection">
+            <span class="font-semibold">{{ difference < 0 ? 'Do zwrotu' : 'Do dopłaty' }}</span>
+            <span class="text-right font-semibold">{{ formatGrosze(Math.abs(difference)) }}</span>
+          </template>
         </div>
       </section>
 

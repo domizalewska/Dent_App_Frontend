@@ -8,18 +8,22 @@ const props = defineProps<{
   invoiceUuid?: string
   calendarUuid?: string
   patientUuid?: string
+  correctedUuid?: string
 }>()
 
 const { close } = useInvoiceDialog()
-const { getVisitDraft, getInvoice, saveInvoice, issueInvoice } = useInvoices()
+const { getVisitDraft, getCorrectionDraft, getInvoice, saveInvoice, issueInvoice } = useInvoices()
 const { $api } = useNuxtApp()
 const api = $api as typeof $fetch
 
 const options = ref<InvoiceOptions | null>(null)
 const initialValues = ref<InvoicePayload | null>(null)
+const correctedNumber = ref<string | null>(null)
+const baseGross = ref<number | undefined>()
 const saving = ref(false)
 
 const title = computed(() => {
+  if (correctedNumber.value) return `Faktura korygująca do ${correctedNumber.value}`
   if (props.invoiceUuid) return 'Edycja szkicu faktury'
   return props.calendarUuid ? 'Faktura za wizytę' : 'Nowa faktura'
 })
@@ -27,7 +31,6 @@ const title = computed(() => {
 function blankPayload(): InvoicePayload {
   const today = new Date().toISOString().slice(0, 10)
   return {
-    company_uuid: '',
     buyer_type: InvoiceBuyerType.PATIENT,
     buyer_name: '',
     buyer_address_line1: '',
@@ -43,6 +46,13 @@ async function loadInitialValues(): Promise<InvoicePayload | null> {
   if (props.invoiceUuid) {
     const invoice = await getInvoice(props.invoiceUuid)
     if (!invoice) return null
+    correctedNumber.value = invoice.corrected_invoice?.number ?? null
+    if (invoice.corrected_invoice_uuid) {
+      baseGross.value = (invoice.correction_base_items ?? []).reduce(
+        (sum, item) => sum + item.gross,
+        0,
+      )
+    }
     return {
       ...invoice,
       items: (invoice.items ?? []).map((item) => ({
@@ -53,6 +63,17 @@ async function loadInitialValues(): Promise<InvoicePayload | null> {
         vat_rate: item.vat_rate,
       })),
     }
+  }
+  if (props.correctedUuid) {
+    const draft = await getCorrectionDraft(props.correctedUuid)
+    if (!draft) return null
+    const original = await getInvoice(props.correctedUuid)
+    correctedNumber.value = original?.number ?? null
+    baseGross.value = draft.items.reduce(
+      (sum, item) => sum + item.unit_price_gross * item.quantity,
+      0,
+    )
+    return { ...draft, correction_reason: '' }
   }
   if (props.calendarUuid) {
     const draft = await getVisitDraft(props.calendarUuid, props.patientUuid)
@@ -95,6 +116,7 @@ async function handleSubmit(payload: InvoicePayload, issue: boolean) {
         :class="{ 'pointer-events-none opacity-60': saving }"
         :initial-values="initialValues"
         :options="options"
+        :base-gross="baseGross"
         @confirm="handleSubmit"
         @cancel="close"
       />

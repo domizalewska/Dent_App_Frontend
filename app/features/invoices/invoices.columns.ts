@@ -1,6 +1,6 @@
 import { h } from 'vue'
 import type { ColumnDef } from '@tanstack/vue-table'
-import { type Invoice, InvoiceStatus, KsefStatus } from '~/types/invoice/invoice.type'
+import { type Invoice, InvoiceKind, InvoiceStatus, KsefStatus } from '~/types/invoice/invoice.type'
 import { formatDateToString } from '~/utils/formatDate'
 import { formatGrosze } from '~/utils/money'
 import { sortableHeader } from '~/utils/sortingHelper'
@@ -32,7 +32,14 @@ export const invoiceColumns: ColumnDef<Invoice>[] = [
     accessorKey: 'number',
     header: sortableHeader('Numer'),
     enableSorting: true,
-    cell: ({ row }) => h('div', { class: 'text-left font-medium' }, row.original.number ?? 'Szkic'),
+    cell: ({ row }) =>
+      h('div', { class: 'flex flex-col items-start gap-1 text-left font-medium' }, [
+        row.original.number ??
+          (row.original.kind === InvoiceKind.CORRECTION ? 'Szkic korekty' : 'Szkic'),
+        row.original.kind === InvoiceKind.CORRECTION
+          ? badge('Korekta', 'bg-purple-500/15 text-purple-500 border border-purple-500/30')
+          : null,
+      ]),
   },
   {
     accessorKey: 'buyer_name',
@@ -74,6 +81,11 @@ export const invoiceColumns: ColumnDef<Invoice>[] = [
     enableSorting: true,
     cell: ({ row }) => {
       if (row.original.status === InvoiceStatus.DRAFT) return badge('Szkic', muted)
+      if (row.original.gross_total < 0) {
+        return row.original.paid_at
+          ? badge('Zwrócono', 'bg-green-500/15 text-green-500 border border-green-500/30')
+          : badge('Do zwrotu', 'bg-blue-500/15 text-blue-500 border border-blue-500/30')
+      }
       return row.original.paid_at
         ? badge('Opłacona', 'bg-green-500/15 text-green-500 border border-green-500/30')
         : badge('Nieopłacona', 'bg-blue-500/15 text-blue-500 border border-blue-500/30')

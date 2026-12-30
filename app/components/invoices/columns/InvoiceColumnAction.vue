@@ -4,6 +4,8 @@ import {
   CircleDollarSign,
   FileCheck2,
   FileDown,
+  FilePenLine,
+  ExternalLink,
   MoreHorizontal,
   Pencil,
   RefreshCw,
@@ -12,7 +14,7 @@ import {
   Undo2,
 } from 'lucide-vue-next'
 import { useInvoiceDialog, useInvoices } from '~/composables/invoices/useInvoices'
-import { type Invoice, InvoiceStatus, KsefStatus } from '~/types'
+import { type Invoice, InvoiceKind, InvoiceStatus, KsefStatus } from '~/types'
 
 const props = defineProps<{ invoice: Invoice }>()
 
@@ -25,7 +27,7 @@ const {
   downloadPdf,
   downloadUpo,
 } = useInvoices()
-const { openEdit } = useInvoiceDialog()
+const { openEdit, openCorrection } = useInvoiceDialog()
 const { can } = usePermissions()
 
 const busy = ref(false)
@@ -33,6 +35,7 @@ const canEdit = computed(() => can('invoice.edit'))
 const isDraft = computed(() => props.invoice.status === InvoiceStatus.DRAFT)
 const isIssued = computed(() => props.invoice.status === InvoiceStatus.ISSUED)
 const ksef = computed(() => props.invoice.ksef_status)
+const canCorrect = computed(() => isIssued.value && props.invoice.kind === InvoiceKind.VAT)
 const canSendToKsef = computed(
   () =>
     isIssued.value && (ksef.value === KsefStatus.NOT_SENT || ksef.value === KsefStatus.REJECTED),
@@ -108,10 +111,24 @@ function today() {
           <BadgeCheck class="size-4" />
           Pobierz UPO
         </DropdownMenuItem>
+        <DropdownMenuItem v-if="invoice.verification_url" as-child class="cursor-pointer">
+          <a :href="invoice.verification_url" target="_blank" rel="noopener">
+            <ExternalLink class="size-4" />
+            Weryfikacja w KSeF
+          </a>
+        </DropdownMenuItem>
         <template v-if="canEdit">
           <DropdownMenuItem v-if="isDraft" class="cursor-pointer" @click="openEdit(invoice.uuid)">
             <Pencil class="size-4" />
             Edytuj szkic
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            v-if="canCorrect"
+            class="cursor-pointer"
+            @click="openCorrection(invoice.uuid)"
+          >
+            <FilePenLine class="size-4" />
+            Wystaw korektę
           </DropdownMenuItem>
           <template v-if="isIssued && !paymentLocked">
             <DropdownMenuItem

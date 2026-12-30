@@ -37,6 +37,7 @@ import {
   Users,
   UsersRound,
   type LucideIcon,
+  Hospital,
 } from 'lucide-vue-next'
 import NavMain from './NavMain.vue'
 
@@ -177,6 +178,12 @@ const data: { navMain: { title: string; url: string; icon: LucideIcon; permissio
       url: '/user-groups',
       permission: 'user-group.view',
       icon: UsersRound,
+    },
+    {
+      title: 'Dane placówki',
+      url: '/facility',
+      permission: 'facility.view',
+      icon: Hospital,
     },
     {
       title: 'Firmy',

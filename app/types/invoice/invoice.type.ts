@@ -1,4 +1,4 @@
-import type { Company, Patient } from '~/types'
+import type { Patient } from '~/types'
 
 export enum InvoiceStatus {
   DRAFT = 'DRAFT',
@@ -10,6 +10,16 @@ export enum KsefStatus {
   PENDING = 'PENDING',
   ACCEPTED = 'ACCEPTED',
   REJECTED = 'REJECTED',
+}
+
+export enum InvoiceKind {
+  VAT = 'VAT',
+  CORRECTION = 'KOR',
+}
+
+export enum InvoiceClientType {
+  COMPANY = 'COMPANY',
+  PERSON = 'PERSON',
 }
 
 export enum InvoiceBuyerType {
@@ -47,7 +57,10 @@ export type Invoice = {
   uuid: string
   number: string | null
   status: InvoiceStatus
-  company_uuid: string
+  kind: InvoiceKind
+  corrected_invoice_uuid: string | null
+  correction_reason: string | null
+  client_uuid: string | null
   seller_name: string | null
   seller_nip: string | null
   seller_address: string | null
@@ -71,11 +84,15 @@ export type Invoice = {
   gross_total: number
   ksef_status: KsefStatus
   ksef_number: string | null
+  verification_url: string | null
   ksef_error: string | null
   ksef_sent_at: string | null
   created_at: string
   items?: InvoiceItem[]
-  company?: Company
+  correction_base_items?: InvoiceItem[]
+  corrected_invoice?: InvoiceSummary | null
+  corrections?: InvoiceSummary[]
+  client?: InvoiceClient | null
   patient?: Patient | null
 }
 
@@ -88,7 +105,9 @@ export type InvoiceItemPayload = {
 }
 
 export type InvoicePayload = {
-  company_uuid: string
+  corrected_invoice_uuid?: string | null
+  correction_reason?: string | null
+  client_uuid?: string | null
   calendar_uuid?: string | null
   patient_uuid?: string | null
   buyer_type: InvoiceBuyerType
@@ -105,3 +124,57 @@ export type InvoicePayload = {
   notes?: string | null
   items: InvoiceItemPayload[]
 }
+
+export type InvoiceSummary = {
+  uuid: string
+  number: string | null
+  kind: InvoiceKind
+  status: InvoiceStatus
+  issue_date: string
+  gross_total: number
+  ksef_number: string | null
+}
+
+export type InvoiceClient = {
+  uuid: string
+  type: InvoiceClientType
+  name: string
+  nip: string | null
+  address_line1: string
+  address_line2: string | null
+  email: string | null
+  phone: string | null
+  notes: string | null
+  created_at: string
+}
+
+export type InvoiceClientPayload = Omit<InvoiceClient, 'uuid' | 'created_at'>
+
+export type InvoiceSettings = {
+  active: boolean
+  nip: string | null
+  ksef_token_set: boolean
+  ksef_verified_at: string | null
+  activated_at: string | null
+  activated_by: string | null
+  facility_complete: boolean
+  demo: boolean
+  demo_nip: string | null
+  can_manage: boolean
+}
+
+export type Facility = {
+  name: string | null
+  nip: string | null
+  regon: string | null
+  street: string | null
+  postal_code: string | null
+  city: string | null
+  phone: string | null
+  email: string | null
+  website: string | null
+  description: string | null
+  updated_at: string | null
+}
+
+export type FacilityPayload = Omit<Facility, 'nip' | 'updated_at'>

@@ -23,6 +23,10 @@ export function useInvoices() {
     }).catch(() => null)
   }
 
+  function getCorrectionDraft(uuid: string) {
+    return api<InvoicePayload>(InvoicesEndpoints.CORRECTION_DRAFT(uuid)).catch(() => null)
+  }
+
   function getInvoice(uuid: string) {
     return api<Invoice>(InvoicesEndpoints.DETAILS(uuid)).catch(() => null)
   }
@@ -33,7 +37,9 @@ export function useInvoices() {
         method: uuid ? 'PUT' : 'POST',
         body: payload,
       }),
-      'Szkic faktury został zapisany',
+      payload.corrected_invoice_uuid
+        ? 'Szkic korekty został zapisany'
+        : 'Szkic faktury został zapisany',
     )
   }
 
@@ -102,6 +108,7 @@ export function useInvoices() {
 
   return {
     getVisitDraft,
+    getCorrectionDraft,
     getInvoice,
     saveInvoice,
     deleteInvoice,
@@ -118,6 +125,7 @@ type InvoiceDialogState = {
   invoiceUuid?: string
   calendarUuid?: string
   patientUuid?: string
+  correctedUuid?: string
 } | null
 
 export function useInvoiceDialog() {
@@ -129,6 +137,7 @@ export function useInvoiceDialog() {
     openForVisit: (calendarUuid: string, patientUuid?: string) =>
       (state.value = { calendarUuid, patientUuid }),
     openEdit: (invoiceUuid: string) => (state.value = { invoiceUuid }),
+    openCorrection: (correctedUuid: string) => (state.value = { correctedUuid }),
     close: () => (state.value = null),
   }
 }
